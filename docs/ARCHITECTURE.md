@@ -36,7 +36,7 @@
 | Path | Responsibility |
 |---|---|
 | `entrypoints/background.ts` | Service worker: startup migrations, listeners, menus, commands |
-| `entrypoints/job-detector.ts` | Content script (unlisted, IIFE): extraction, SPA URL polling, on-page pill |
+| `entrypoints/job-detector.ts` | Content script (unlisted, IIFE): extraction, SPA URL polling, on-page pill. Also spots application forms (`hasApplicationForm`) and shows **Autofill application**; reports `detector/formFound`, which sets an autofill request for the open side panel when auto-start is on (once per tab per 10 minutes) |
 | `entrypoints/form-filler.ts` | Injected only on an Autofill click, into every frame Chrome lets it into. Installs a versioned API (`probe`, `fillStep`, `advance`, `state`, `answer(id)`, `reveal(id)`, `toast`); a filler left in a page by an older build is replaced, not reused. There is no submit method: you press the page's Submit yourself |
 | `entrypoints/{popup,sidepanel,dashboard}` | React roots: `ui/Popup.tsx`, `ui/panel/Panel.tsx` (tabs in `ui/panel/*Tab.tsx`), `ui/App.tsx` |
 | `background/` | Message router, content-script registration, tab analysis, alarms, notifications |
@@ -155,6 +155,7 @@ Autofill is generic: it works on forms it has no site rules for. Site hints (`si
 | Verification | `engine/verify.ts` | Every value is read back after filling and again once the page settles. `filled` holds only verified fields; refused values go to `failed` (with the reason and the page's options), reverted ones to `unverified` |
 | Steps | `engine/steps.ts`, `progress.ts` | Next / Apply / Submit buttons (including ones that name the next step, like “Next: Experience”; a button that mentions submitting, signing in or leaving the form is never pressed as Next), CAPTCHA and sign-in detection, validation errors. The readiness check (empty required fields, invalid fields, visible errors) decides whether a step is ready to submit |
 | Report | `engine/report.ts` | `filled`, `unanswered` (id, frame, category, section, reason), `failed`, `unverified`, `skipped`, `resume` (attached / already / rejected / not accepted / not found / off), inaccessible `frames`, `needsAccess`, `newTab`, `moreSteps` |
+| AI answers (opt-in) | `autofill/aiFill.ts` | `aiFillable` admits only written experience / open questions; `PERSONAL_FACT_RE`, sensitive categories, consent, signatures and other people's details are refused. Answers with placeholders or claims `checkClaims` flags are not filled. Filled ones carry `basis: 'ai'`. When a step has nothing required left, the panel continues to the next step (at most 8 rounds) |
 | On-page marks | `engine/mark.ts` | Green outline for verified fields, red dashed for failed ones, amber for required questions still unanswered |
 
 **Tab driver (`run.ts`).** The step loop runs in the extension page, not in the form, so a page that reloads on **Next** can't lose the report:

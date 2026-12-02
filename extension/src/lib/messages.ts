@@ -22,6 +22,8 @@ export const ContentMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('detector/save') }),
   z.object({ type: z.literal('detector/summary') }),
   z.object({ type: z.literal('detector/openPanel') }),
+  /** The page shows an application form; with auto-start on, the open side panel fills it. */
+  z.object({ type: z.literal('detector/formFound'), url: z.string().max(2048) }),
 ]);
 export type ContentMessage = z.infer<typeof ContentMessage>;
 

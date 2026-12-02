@@ -1,5 +1,12 @@
 # Troubleshooting
 
+### Updating the extension didn't work
+- **Reload it in place.** After `npm run build`, press the reload button (↻) on Job Copilot in `chrome://extensions`. Choosing **Load unpacked** again with the same `extension/dist/chrome-mv3` folder also works. Either way, your profile and settings are kept.
+- **Keep Developer mode on.** Recent versions of Chrome turn unpacked extensions off when they're reloaded with Developer mode off, and the card then shows Job Copilot switched off. Turn Developer mode on (top right), switch Job Copilot back on, and reload it.
+- **Don't press Remove to update.** Removing deletes everything Job Copilot saved in this browser: profile, résumés, answers and tracker. If you ever need to remove it, export a backup first from the dashboard's **Settings → Data**.
+- **Loading a different folder** adds a second, empty copy, because Chrome identifies an unpacked extension by its folder. To keep your data, export a backup from the old copy, then import it into the new one before removing the old copy.
+- After reloading, close and reopen the side panel, and reload any job page that was already open.
+
 ### A job page isn't detected
 - Check that the site is enabled in **Settings → Job sites** (the badge there should say *Enabled*). Company careers sites must be added individually.
 - On any other site, paste the posting in the side panel's **Job** tab (**Paste a job**) or **Tracker → Add job**.

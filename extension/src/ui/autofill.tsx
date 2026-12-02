@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { browser } from 'wxt/browser';
+import { aiFillQuestions, applyAiFill, nothingRequiredLeft } from '../lib/autofill/aiFill';
+import { mergeInto } from '../lib/autofill/engine/report';
 import type { FailedField, FillReport, FillRequest, Unanswered } from '../lib/autofill/fill';
 import { answerInTab, autofillTab, buildAnswers, fillHistory, fillLists, fillValues, inferredKeys, jobForUrl, NoAccessError, profileFillValues, resolveResume, resumeChoices, revealInTab, type ResumeChoice } from '../lib/autofill/run';
 import { findDuplicate } from '../lib/jobs';
 import { profileIsEmpty } from '../lib/matching/service';
 import { getResumeFile, logAutofill, updateSettings } from '../lib/storage/repo';
 import { SESSION_KEYS } from '../lib/storage/schema';
-import { AUTOFILL_KEYS, type AutofillKey, type AutofillSettings, type JobRecord } from '../lib/types';
+import { AUTOFILL_KEYS, type AutofillKey, type AutofillSettings, type ExtractedJob, type JobRecord, type Profile } from '../lib/types';
 import { uid } from '../lib/util';
 import { Alert, Badge, Button, Checkbox, CommitInput, Field, Input, Select } from './components';
 import { useAction, useCoverLetters, useJobs, useProfile, useResumes, useSettings, useTabDetection } from './hooks';
@@ -88,6 +90,34 @@ export function useResumeChoices(): ResumeChoice[] | null {
   return resumes && withFiles ? resumeChoices(resumes, withFiles) : null;
 }
 
+/** At most this many steps are continued after AI answers, on top of Autofill's own step limit. */
+const AI_STEP_ROUNDS = 8;
+
+/**
+ * Lets the AI answer the written questions Autofill left, fills them, and when
+ * nothing required is left on the step, carries on to the next one. Stops at
+ * anything only the applicant can answer, exactly like Autofill.
+ */
+async function fillWithAi(first: FillReport, tabId: number, req: FillRequest, profile: Profile, job: ExtractedJob | null): Promise<FillReport> {
+  let r = first;
+  const left: NonNullable<FillReport['ai']>['left'] = [];
+  let error: string | undefined;
+  for (let round = 0; round < AI_STEP_ROUNDS; round++) {
+    const tab = r.tabId ?? tabId;
+    const res = await aiFillQuestions(r, profile, job, { answer: (q, v) => answerInTab(tab, q.id ?? q.label, v, q.frameId) });
+    r = applyAiFill(r, res);
+    left.push(...res.left.map(({ q, why }) => ({ label: q.label, why })));
+    error = res.error;
+    if (error || !res.filled.length || !req.advance || r.stop !== 'needs_answers' || !nothingRequiredLeft(r)) break;
+    // This step is complete: let Autofill press Next and fill what follows.
+    const next = await autofillTab(tab, req);
+    r = mergeInto(r, next, true);
+    // Questions from the finished step stay in the list only if they're still unanswered on the page.
+    r.unanswered = next.unanswered;
+  }
+  return left.length || error ? { ...r, ai: { left, error } } : r;
+}
+
 export function useAutofill(tabId: number | null | undefined, opts: { jobId?: string | null; context?: { title: string; company: string } | null } = {}) {
   const profile = useProfile();
   const settings = useSettings();
@@ -139,6 +169,10 @@ export function useAutofill(tabId: number | null | undefined, opts: { jobId?: st
     let r: FillReport;
     try {
       r = await autofillTab(id, req);
+      if (s.aiFill && settings.ai.features.applicationAnswers !== 'none') {
+        const pageJob = job ?? (detection?.outcome.status === 'ok' ? detection.outcome.job : null);
+        r = await fillWithAi(r, id, req, profile, pageJob);
+      }
     } catch (err) {
       // Opening the popup (toolbar icon) grants access; it offers to continue (see entrypoints/popup).
       if (err instanceof NoAccessError) await browser.storage.session.set({ [SESSION_KEYS.autofillNeedsAccess]: { tabId: id, at: Date.now() } });
@@ -247,6 +281,7 @@ export function FillResult({ report, attach }: { report: FillReport; attach: str
   const resume = report.filled.find((f) => f.key === 'resume');
   const letter = report.filled.find((f) => f.key === 'coverLetter');
   const inferred = fields.filter((f) => f.basis === 'inferred');
+  const aiWritten = fields.filter((f) => f.basis === 'ai');
   const failed = (report.failed?.length ?? 0) + (report.unverified?.length ?? 0);
   const tone = report.stop === 'submit_ready' ? 'text-good' : report.stop === 'done' ? '' : 'text-warn';
   const r = resumeLine(report, attach);
@@ -279,6 +314,21 @@ export function FillResult({ report, attach }: { report: FillReport; attach: str
         <p className="text-muted">
           Worked out from your profile, check these: {inferred.map((f) => f.label).join(', ')}.
         </p>
+      )}
+      {aiWritten.length > 0 && (
+        <p className="text-warn">
+          Written by AI from your profile, read these on the page before you submit: {aiWritten.map((f) => `“${f.label}”`).join(', ')}.
+        </p>
+      )}
+      {report.ai?.error && <p className="text-warn">AI answers stopped: {report.ai.error}</p>}
+      {(report.ai?.left.length ?? 0) > 0 && (
+        <ul className="list-disc pl-4 text-muted" aria-label="Not answered by AI">
+          {report.ai!.left.map((l) => (
+            <li key={l.label}>
+              Left “{l.label}” for you: {l.why}.
+            </li>
+          ))}
+        </ul>
       )}
       {report.noValue.length > 0 && <p className="text-muted">Not in your résumé: {report.noValue.join(', ')}.</p>}
       {(report.skipped?.length ?? 0) > 0 && <p className="text-muted">Left for you on purpose: {report.skipped!.map((s) => s.label).join(', ')}.</p>}

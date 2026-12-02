@@ -4,6 +4,7 @@ import { ValuesEditor } from '../autofill';
 import { Alert, Button, Card, Checkbox, Loading, Select } from '../components';
 import { useSettings } from '../hooks';
 import { Icon } from '../icons';
+import { EnableAllSites } from '../permission';
 import { ApplicationsSection, PROVIDER_LABEL } from '../views/Settings';
 import { openDashboard } from './shared';
 
@@ -20,6 +21,15 @@ export function SettingsTab() {
         <div className="flex flex-col gap-2">
           <Checkbox label="Go through every step" hint="Press Next / Continue and keep filling until the final Submit, which is always left to you." checked={s.advance} onChange={(advance) => set({ advance })} />
           <Checkbox label="Replace what’s already typed" hint="Off: fields that already have a value are kept." checked={s.overwrite} onChange={(overwrite) => set({ overwrite })} />
+          <Checkbox
+            label="Start automatically when an application opens"
+            hint="On enabled job sites, filling starts by itself while this side panel is open (once per tab). Otherwise press Autofill on the page."
+            checked={s.autoStart}
+            onChange={(autoStart) => set({ autoStart })}
+          />
+        </div>
+        <div className="mt-3">
+          <EnableAllSites compact />
         </div>
       </Card>
 
@@ -41,9 +51,17 @@ export function SettingsTab() {
             ))}
           </Select>
           {provider !== 'none' && (
-            <Alert tone="neutral" action={<Button size="sm" onClick={() => openDashboard('settings')}>Set up</Button>}>
-              The question, the job and your profile text go to {PROVIDER_LABEL[provider]} only when you press Improve with AI. Set its address and model in the dashboard’s Settings → AI.
-            </Alert>
+            <>
+              <Alert tone="neutral" action={<Button size="sm" onClick={() => openDashboard('settings')}>Set up</Button>}>
+                The question, the job and your profile text go to {PROVIDER_LABEL[provider]} {s.aiFill ? 'for each written question Autofill fills with AI, and' : 'only'} when you press Improve with AI. Set its address and model in the dashboard’s Settings → AI.
+              </Alert>
+              <Checkbox
+                label="Fill written questions with AI"
+                hint="Experience and open questions with no saved answer are written from your profile and filled, marked “written by AI” for you to check. Answers that add numbers or skills not in your profile are left for you. Never used for eligibility, sponsorship, pay, demographics, consent or signatures."
+                checked={s.aiFill}
+                onChange={(aiFill) => set({ aiFill })}
+              />
+            </>
           )}
         </div>
       </Card>

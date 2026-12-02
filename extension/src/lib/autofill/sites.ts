@@ -36,6 +36,13 @@ export const FORM_SITES: FormSite[] = [
     open: ['[data-test=footer-apply-button]', 'a[href*="/oneclick-ui/"]'],
   },
   { id: 'workable', label: 'Workable', host: /(^|\.)workable\.com$/ },
+  // No selector hints below: the generic engine works from labels and roles. Add hints only once
+  // they've been checked against a live form, so a guessed selector never presses the wrong button.
+  { id: 'icims', label: 'iCIMS', host: /(^|\.)icims\.com$/ },
+  { id: 'taleo', label: 'Taleo', host: /(^|\.)taleo\.net$/ },
+  { id: 'successfactors', label: 'SuccessFactors', host: /(^|\.)successfactors\.(com|eu)$/ },
+  { id: 'jobvite', label: 'Jobvite', host: /(^|\.)jobvite\.com$/ },
+  { id: 'bamboohr', label: 'BambooHR', host: /(^|\.)bamboohr\.com$/ },
 ];
 
 export function formSiteFor(url: string | undefined): FormSite | undefined {

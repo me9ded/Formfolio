@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script';
+import { hasApplicationForm } from '../lib/autofill/engine/detect';
 import { extractJobFromDocument, type ExtractionOutcome } from '../lib/extraction/extract';
 import type { DetectorSummary } from '../lib/messages';
 
@@ -35,28 +36,70 @@ export default defineUnlistedScript(() => {
     return outcome;
   };
 
-  const detect = async (attempt = 0) => {
+  // Bumped on every navigation so checks scheduled for the previous page are dropped.
+  let generation = 0;
+  let dismissed = false;
+
+  const formHere = () => {
+    try {
+      return hasApplicationForm(document);
+    } catch {
+      return false;
+    }
+  };
+
+  const detect = async (gen: number, attempt = 0) => {
     const outcome = await report();
-    if (outcome.status === 'not_job' && attempt < 2) {
+    if (gen !== generation) return;
+    const form = formHere();
+    if (outcome.status === 'not_job' && !form && attempt < 2) {
       // Some boards render the description after load; retry briefly.
-      setTimeout(() => void detect(attempt + 1), attempt === 0 ? 1500 : 4000);
+      setTimeout(() => void detect(gen, attempt + 1), attempt === 0 ? 1500 : 4000);
       return;
     }
     removeButton();
-    if (outcome.status === 'ok' && !manual) await showButton();
+    if (form) await formFound();
+    else watchForForm(gen);
+    if ((outcome.status === 'ok' || form) && !manual && !dismissed) await showButton(form);
   };
 
-  void detect();
+  /** Forms that render late or open in place after "Apply" (no URL change): look a few more times. */
+  const watchForForm = (gen: number, attempt = 0) => {
+    const delays = [1500, 4000, 8000];
+    if (attempt >= delays.length) return;
+    setTimeout(async () => {
+      if (gen !== generation) return;
+      if (!formHere()) return watchForForm(gen, attempt + 1);
+      await formFound();
+      removeButton();
+      if (!manual && !dismissed) await showButton(true);
+    }, delays[attempt]);
+  };
+
+  const formFound = async () => {
+    try {
+      await browser.runtime.sendMessage({ type: 'detector/formFound', url: location.href });
+    } catch {
+      /* service worker unavailable */
+    }
+  };
+
+  void detect(generation);
 
   // Single-page boards change the URL without reloading.
   setInterval(() => {
     if (location.href === lastUrl) return;
     lastUrl = location.href;
+    const gen = ++generation;
     removeButton();
-    setTimeout(() => void detect(), 1200);
+    setTimeout(() => void detect(gen), 1200);
   }, 1500);
 
+  // Each call to showButton takes a ticket; only the latest one may put the button on the page.
+  let ticket = 0;
+
   function removeButton() {
+    ticket++;
     host?.remove();
     host = null;
   }
@@ -67,14 +110,16 @@ export default defineUnlistedScript(() => {
     return res.data as T;
   }
 
-  async function showButton() {
-    let summary: (DetectorSummary & { showButton: boolean }) | null = null;
+  async function showButton(form: boolean) {
+    const mine = ++ticket;
+    let summary: (DetectorSummary & { showButton: boolean; isJob?: boolean }) | null = null;
     try {
       summary = await ask('detector/summary');
     } catch {
       return;
     }
-    if (!summary?.showButton) return;
+    if (!summary?.showButton || host || mine !== ticket) return;
+    const isJob = summary.isJob !== false;
 
     host = document.createElement('job-copilot-root');
     host.style.cssText = 'all: initial; position: fixed; z-index: 2147483646; right: 16px; bottom: 16px;';
@@ -102,16 +147,24 @@ export default defineUnlistedScript(() => {
       <div class="pill" role="region" aria-label="Job Copilot">
         <span class="logo" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>
         <span class="label"></span>
-        <button class="primary save" type="button"></button>
-        <button class="ghost details" type="button">Autofill</button>
+        <button class="save" type="button"></button>
+        <button class="details" type="button">Autofill</button>
         <button class="close" type="button" aria-label="Hide Job Copilot on this page">✕</button>
       </div>`;
 
     const label = root.querySelector('.label') as HTMLElement;
     const save = root.querySelector('.save') as HTMLButtonElement;
     const hint = root.querySelector('.hint') as HTMLElement;
+    const fill = root.querySelector('.details') as HTMLButtonElement;
+    // On an application form, Autofill is the main action; on a posting, saving it is.
+    save.className = form ? 'ghost save' : 'primary save';
+    fill.className = form ? 'primary details' : 'ghost details';
+    if (form) fill.textContent = 'Autofill application';
+    if (!isJob) save.hidden = true;
 
-    if (summary.score !== null) {
+    if (!isJob) {
+      label.textContent = 'Application form';
+    } else if (summary.score !== null) {
       const top = summary.matched.slice(0, 2).join(', ');
       label.innerHTML = '';
       const score = document.createElement('span');
@@ -154,7 +207,10 @@ export default defineUnlistedScript(() => {
         showHint('Click the Job Copilot icon in the toolbar, then press Autofill.');
       }
     });
-    root.querySelector('.close')!.addEventListener('click', removeButton);
+    root.querySelector('.close')!.addEventListener('click', () => {
+      dismissed = true; // stays hidden on this page until it reloads
+      removeButton();
+    });
     document.documentElement.appendChild(host);
   }
 });

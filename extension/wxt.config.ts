@@ -46,6 +46,12 @@ export default defineConfig({
       'https://apply.workable.com/*',
       'https://jobs.smartrecruiters.com/*',
       'https://*.myworkdayjobs.com/*',
+      'https://*.icims.com/*',
+      'https://*.taleo.net/*',
+      'https://*.successfactors.com/*',
+      'https://*.successfactors.eu/*',
+      'https://jobs.jobvite.com/*',
+      'https://*.bamboohr.com/*',
       // Documented public job-board APIs (discovery)
       'https://boards-api.greenhouse.io/*',
       'https://api.lever.co/*',

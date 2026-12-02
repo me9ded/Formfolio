@@ -416,6 +416,13 @@ export const AutofillSettings = z.object({
   attach: z.string().max(100).default('auto'),
   /** Replace values already typed into the form. Off by default. */
   overwrite: z.boolean().default(false),
+  /** Start filling as soon as an application form opens on an enabled site, when the side panel is open. */
+  autoStart: z.boolean().default(false),
+  /**
+   * Fill written experience / open questions with the AI provider for applicationAnswers when nothing
+   * is saved. Never eligibility, sponsorship, pay, demographics, consent or signatures. Off by default.
+   */
+  aiFill: z.boolean().default(false),
   /** Values the user corrected (e.g. how a name splits into first / last). Empty means "use the profile". */
   overrides: z.partialRecord(z.enum(AUTOFILL_KEYS), z.string().max(500)).default({}),
 });
