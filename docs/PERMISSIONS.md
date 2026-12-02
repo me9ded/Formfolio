@@ -34,6 +34,12 @@ Each one is requested individually, from a button you press, with Chrome's permi
 | `https://apply.workable.com/*` | … → Workable → Enable | Workable job pages |
 | `https://jobs.smartrecruiters.com/*` | … → SmartRecruiters → Enable | SmartRecruiters job pages |
 | `https://*.myworkdayjobs.com/*` | … → Workday → Enable | Workday job pages |
+| `https://*.icims.com/*` | … → iCIMS → Enable | iCIMS job pages and application forms |
+| `https://*.taleo.net/*` | … → Taleo → Enable | Taleo job pages and application forms |
+| `https://*.successfactors.com/*`, `https://*.successfactors.eu/*` | … → SuccessFactors → Enable | SuccessFactors job pages and application forms |
+| `https://jobs.jobvite.com/*` | … → Jobvite → Enable | Jobvite job pages and application forms |
+| `https://*.bamboohr.com/*` | … → BambooHR → Enable | BambooHR job pages and application forms |
+| All of the above at once | Side panel Home, Settings or Settings → Job sites → **Enable all supported sites** | One Chrome prompt for every supported site, so the on-page Autofill button works there without the toolbar icon |
 | `https://boards-api.greenhouse.io/*` | Job Matches → add a Greenhouse board | Public Greenhouse Job Board API |
 | `https://api.lever.co/*` | Job Matches → add a Lever board | Public Lever Postings API |
 | `https://api.ashbyhq.com/*` | Job Matches → add an Ashby board | Public Ashby Job Posting API |

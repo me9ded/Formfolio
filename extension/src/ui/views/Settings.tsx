@@ -16,7 +16,7 @@ import { formatRelative, originPattern, uid } from '../../lib/util';
 import { Alert, Badge, Button, Card, Checkbox, CommitInput, Dialog, Field, Input, Loading, PageHeader, Select, Tabs, useToast } from '../components';
 import { useAction, useAiUsage, useSettings } from '../hooks';
 import { Icon } from '../icons';
-import { PermissionButton, useHasPermission } from '../permission';
+import { EnableAllSites, PermissionButton, useHasPermission } from '../permission';
 
 type Section = 'sites' | 'matching' | 'applications' | 'notifications' | 'ai' | 'data' | 'privacy';
 
@@ -105,6 +105,7 @@ function SitesSection({ settings }: { settings: Settings }) {
 
   return (
     <div className="flex flex-col gap-3">
+      <EnableAllSites />
       <Card title="Automatic detection" subtitle="On enabled sites, job pages are analyzed when they load. Everywhere else, nothing runs until you click Analyze.">
         <ul className="-mx-4 border-t border-line">
           {SUPPORTED_SITES.map((s) => (

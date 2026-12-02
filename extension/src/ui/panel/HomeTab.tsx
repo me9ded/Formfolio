@@ -7,6 +7,7 @@ import { formatRelative } from '../../lib/util';
 import { Badge, Button, Loading, Meter, ScorePill } from '../components';
 import { useApplications, useJobs, useMatch, useProfile, useSettings, useStored, useTabDetection } from '../hooks';
 import { Icon } from '../icons';
+import { EnableAllSites } from '../permission';
 import { STATUS_LABEL, STATUS_TONE } from '../labels';
 import { SectionTitle, StatTile, stageOf, useJobContext, type PanelTab } from './shared';
 
@@ -72,6 +73,7 @@ export function HomeTab({ tabId, go }: { tabId: number | null | undefined; go: (
           </Button>
         </div>
       )}
+      {!empty && <EnableAllSites compact />}
 
       <section aria-label="This page" className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3">
         <SectionTitle>This page</SectionTitle>

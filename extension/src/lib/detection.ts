@@ -27,7 +27,7 @@ export async function getDetection(tabId: number): Promise<TabDetection | null> 
 
 /** When a tab closes: its detection, autofill report and job context. */
 export async function forgetTab(tabId: number): Promise<void> {
-  await browser.storage.session.remove([SESSION_KEYS.tab(tabId), SESSION_KEYS.autofill(tabId), SESSION_KEYS.jobContext(tabId)]);
+  await browser.storage.session.remove([SESSION_KEYS.tab(tabId), SESSION_KEYS.autofill(tabId), SESSION_KEYS.jobContext(tabId), SESSION_KEYS.autoStarted(tabId)]);
 }
 
 export async function clearDetection(tabId: number): Promise<void> {

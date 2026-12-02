@@ -86,5 +86,17 @@ export function scopedQuestions(doc: Document, scope = detectScope(doc)): Questi
   return findQuestions(doc).filter((q) => !scope.skip(q.el));
 }
 
+/**
+ * Whether the page shows an application form: at least three application
+ * questions with contact fields or a résumé upload among them. Used to show
+ * the on-page Autofill button; a search box or newsletter sign-up never counts.
+ */
+export function hasApplicationForm(doc: Document): boolean {
+  const qs = scopedQuestions(doc).filter((q) => isVisible(q.el) || q.kind === 'file');
+  if (qs.length < 3) return false;
+  const email = qs.some((q) => q.kind === 'text' && /e ?mail/.test(q.ds.join(' ')));
+  return signals(qs) >= 4 || (email && signals(qs) >= 2);
+}
+
 /** Whether the page talks about applying (used to decide that an unlabelled upload is the résumé, and for "Apply" buttons inside forms). */
 export const looksLikeApplication = (text: string) => APPLICATION_RE.test(normalize(text));

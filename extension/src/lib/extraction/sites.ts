@@ -27,7 +27,20 @@ export const SUPPORTED_SITES: SupportedSite[] = [
     origins: ['https://jobs.smartrecruiters.com/*'],
     example: 'jobs.smartrecruiters.com/Company/123-title',
   },
+  { id: 'icims', label: 'iCIMS', origins: ['https://*.icims.com/*'], example: 'careers-company.icims.com/jobs/1234/title/job' },
+  { id: 'taleo', label: 'Taleo', origins: ['https://*.taleo.net/*'], example: 'company.taleo.net/careersection/2/jobdetail.ftl?job=123' },
+  {
+    id: 'successfactors',
+    label: 'SuccessFactors',
+    origins: ['https://*.successfactors.com/*', 'https://*.successfactors.eu/*'],
+    example: 'career4.successfactors.com/career?company=…',
+  },
+  { id: 'jobvite', label: 'Jobvite', origins: ['https://jobs.jobvite.com/*'], example: 'jobs.jobvite.com/company/job/oABC123' },
+  { id: 'bamboohr', label: 'BambooHR', origins: ['https://*.bamboohr.com/*'], example: 'company.bamboohr.com/careers/123' },
 ];
+
+/** Every origin of every supported site, for the one-click "enable all" permission request. */
+export const ALL_SUPPORTED_ORIGINS: string[] = Array.from(new Set(SUPPORTED_SITES.flatMap((s) => s.origins)));
 
 /**
  * Sites whose terms prohibit automated extraction by browser add-ons. The

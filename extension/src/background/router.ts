@@ -66,10 +66,12 @@ async function handleContent(msg: ContentMessage, sender: Sender): Promise<unkno
     case 'detector/summary': {
       const d = await getDetection(tabId);
       const settings = await getSettings();
-      if (!d || d.outcome.status !== 'ok') return null;
+      // An application form with no job posting on the page (Workday's apply steps, Lever's /apply): just the button.
+      if (!d || d.outcome.status !== 'ok') return { hasProfile: false, score: null, matched: [], missing: [], savedJobId: null, showButton: settings.showOnPageButton, isJob: false };
       const match = await matchJob(d.outcome.job);
       const dup = findDuplicate(d.outcome.job, await listJobs());
-      const summary: DetectorSummary & { showButton: boolean } = {
+      const summary: DetectorSummary & { showButton: boolean; isJob: boolean } = {
+        isJob: true,
         hasProfile: match !== null,
         score: match?.score ?? null,
         matched: match?.requiredMatched.filter((h) => h.credit === 1).map((h) => h.skill).slice(0, 6) ?? [],
@@ -93,8 +95,22 @@ async function handleContent(msg: ContentMessage, sender: Sender): Promise<unkno
       await browser.sidePanel.open({ windowId: tab.windowId });
       return null;
     }
+    case 'detector/formFound': {
+      if (sender.url && new URL(sender.url).origin !== new URL(msg.url).origin) throw new Error('URL mismatch');
+      const settings = await getSettings();
+      if (!settings.autofill.autoStart) return { autoStarted: false };
+      // Once per tab: a multi-step form reports a form on every step, and Autofill already walks those.
+      const key = SESSION_KEYS.autoStarted(tabId);
+      const last = (await browser.storage.session.get(key))[key] as number | undefined;
+      if (last && Date.now() - last < AUTO_START_COOLDOWN_MS) return { autoStarted: false };
+      await browser.storage.session.set({ [key]: Date.now(), [SESSION_KEYS.autofillRequest]: { tabId, at: Date.now() } });
+      // The request is picked up by the side panel if it's open on this tab; sidePanel.open needs a click, so it isn't opened here.
+      return { autoStarted: true };
+    }
   }
 }
+
+const AUTO_START_COOLDOWN_MS = 10 * 60_000;
 
 async function handlePage(msg: PageMessage): Promise<unknown> {
   switch (msg.type) {

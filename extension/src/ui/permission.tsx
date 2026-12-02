@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
+import { ALL_SUPPORTED_ORIGINS, SUPPORTED_SITES } from '../lib/extraction/sites';
 import type { ViewId } from '../lib/messages';
 import { Button } from './components';
 
@@ -60,6 +61,28 @@ export function useHasPermission(req: { origins?: string[]; permissions?: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return has;
+}
+
+/**
+ * One click grants every supported application site, so the on-page Autofill
+ * button appears there without opening the toolbar popup first. Chrome shows a
+ * single prompt listing the sites. Renders nothing once all are granted.
+ */
+export function EnableAllSites({ compact = false }: { compact?: boolean }) {
+  const has = useHasPermission({ origins: ALL_SUPPORTED_ORIGINS });
+  if (has !== false) return null;
+  const names = SUPPORTED_SITES.map((s) => s.label).join(', ');
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-lg border border-accent/40 bg-accent-soft p-3.5">
+      <p className="text-[14px] font-semibold">Autofill on job sites with one click</p>
+      <p className="text-[12.5px]">
+        {compact
+          ? 'Show an Autofill button on application forms on all supported sites, without opening the toolbar icon first.'
+          : `Lets Job Copilot see job pages and application forms on ${names}. An Autofill button appears on their forms; nothing is filled until you press it (or turn on auto-start).`}
+      </p>
+      <PermissionButton origins={ALL_SUPPORTED_ORIGINS} label="Enable all supported sites" />
+    </div>
+  );
 }
 
 /* ----------------------------------------------------------------------------

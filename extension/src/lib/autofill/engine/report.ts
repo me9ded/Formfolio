@@ -11,7 +11,7 @@ import type { QuestionKind } from './discover';
 export type FilledKey = AutofillKey | ProfileKey | StandardQuestion | 'resume' | 'coverLetter' | 'saved' | 'consent' | 'history' | 'skill' | 'language';
 
 /** explicit: written in the profile or a saved answer. inferred: derived from it (a name split, a province from the city). */
-export type Basis = 'explicit' | 'inferred';
+export type Basis = 'explicit' | 'inferred' | 'ai';
 
 export interface FilledField {
   label: string;
@@ -112,6 +112,8 @@ export interface FillReport {
   newTab?: { tabId: number; accessible: boolean };
   /** The tab the run ended in. */
   tabId?: number;
+  /** Written questions the AI was asked about but whose answer wasn't used, and why; and a provider failure. */
+  ai?: { left: Array<{ label: string; why: string }>; error?: string };
 }
 
 export function emptyReport(url: string): FillReport {
