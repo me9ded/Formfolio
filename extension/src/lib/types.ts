@@ -290,7 +290,7 @@ export const MatchWeights = z.object({
 });
 export type MatchWeights = z.infer<typeof MatchWeights>;
 
-export const DiscoverySourceKind = z.enum(['greenhouse', 'lever', 'ashby']);
+export const DiscoverySourceKind = z.enum(['greenhouse', 'lever', 'ashby', 'workable', 'smartrecruiters', 'recruitee']);
 export type DiscoverySourceKind = z.infer<typeof DiscoverySourceKind>;
 
 export const DiscoverySource = z.object({

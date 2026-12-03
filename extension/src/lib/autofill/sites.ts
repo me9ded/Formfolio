@@ -43,6 +43,8 @@ export const FORM_SITES: FormSite[] = [
   { id: 'successfactors', label: 'SuccessFactors', host: /(^|\.)successfactors\.(com|eu)$/ },
   { id: 'jobvite', label: 'Jobvite', host: /(^|\.)jobvite\.com$/ },
   { id: 'bamboohr', label: 'BambooHR', host: /(^|\.)bamboohr\.com$/ },
+  { id: 'recruitee', label: 'Recruitee', host: /(^|\.)recruitee\.com$/ },
+  { id: 'teamtailor', label: 'Teamtailor', host: /(^|\.)teamtailor\.com$/ },
 ];
 
 export function formSiteFor(url: string | undefined): FormSite | undefined {

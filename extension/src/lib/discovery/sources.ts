@@ -7,6 +7,10 @@ import { decodeEntities, htmlToTextLite } from '../util';
  *  - Greenhouse Job Board API: https://developers.greenhouse.io/job-board.html
  *  - Lever Postings API:       https://github.com/lever/postings-api
  *  - Ashby Job Postings API:   https://developers.ashbyhq.com/docs/public-job-posting-api
+ *  - Workable public jobs:     https://help.workable.com/hc/en-us/articles/115012771647
+ *    (the documented www.workable.com/api/accounts/<account> route redirects to the widget endpoint used here)
+ *  - SmartRecruiters Posting API (unauthenticated, public data): https://developers.smartrecruiters.com/docs/posting-api
+ *  - Recruitee Careers Site API (public, no auth): https://docs.recruitee.com/reference/offers
  * Each adapter is independent; a failing source never affects the others.
  */
 
@@ -22,7 +26,15 @@ export interface SourceAdapter {
   endpoint(token: string): string;
   boardUrl(token: string): string;
   parse(body: unknown, source: DiscoverySource): DiscoveredJob[];
+  /**
+   * For boards whose list has no descriptions (SmartRecruiters): fetch each posting's details,
+   * at most MAX_DETAILS per run, after the title filter. `get` returns the parsed JSON or throws.
+   */
+  details?(found: DiscoveredJob[], source: DiscoverySource, get: (url: string) => Promise<unknown>): Promise<DiscoveredJob[]>;
 }
+
+/** Detail requests per source and run, so a large board can't flood its API. */
+export const MAX_DETAILS = 40;
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -174,7 +186,173 @@ const ashby: SourceAdapter = {
   },
 };
 
-export const SOURCE_ADAPTERS: Record<DiscoverySourceKind, SourceAdapter> = { greenhouse, lever, ashby };
+const workable: SourceAdapter = {
+  kind: 'workable',
+  label: 'Workable',
+  apiOrigin: 'https://apply.workable.com/*',
+  endpoint: (t) => `https://apply.workable.com/api/v1/widget/accounts/${encodeURIComponent(t)}?details=true`,
+  boardUrl: (t) => `https://apply.workable.com/${encodeURIComponent(t)}/`,
+  parse(body, source) {
+    if (!isObj(body) || !Array.isArray(body.jobs)) throw new Error('Unexpected Workable response');
+    const company = str(body.name) ?? (source.label || source.token);
+    return body.jobs.filter(isObj).flatMap((j) => {
+      const id = str(j.shortcode);
+      const title = str(j.title);
+      const url = str(j.url) ?? str(j.shortlink);
+      if (!id || !title || !url) return [];
+      const html = str(j.description) ?? '';
+      const place = [str(j.city), str(j.state), str(j.country)].filter(Boolean).join(', ');
+      return [
+        {
+          sourceJobId: id,
+          job: finalizeJob({
+            title,
+            company,
+            location: place || undefined,
+            employmentType: str(j.employment_type),
+            workArrangement: arrangementFrom(undefined, j.telecommuting === true),
+            descriptionText: htmlToTextLite(html),
+            descriptionHtml: html || undefined,
+            datePosted: str(j.published_on) ?? str(j.created_at),
+            url,
+            applyUrl: str(j.application_url),
+            adapter: 'workable-api',
+          }),
+        },
+      ];
+    });
+  },
+};
+
+const smartrecruiters: SourceAdapter = {
+  kind: 'smartrecruiters',
+  label: 'SmartRecruiters',
+  apiOrigin: 'https://api.smartrecruiters.com/*',
+  endpoint: (t) => `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(t)}/postings?limit=100`,
+  boardUrl: (t) => `https://jobs.smartrecruiters.com/${encodeURIComponent(t)}`,
+  parse(body, source) {
+    if (!isObj(body) || !Array.isArray(body.content)) throw new Error('Unexpected SmartRecruiters response');
+    return body.content.filter(isObj).flatMap((j) => {
+      const id = str(j.id);
+      const title = str(j.name);
+      if (!id || !title) return [];
+      const loc = isObj(j.location) ? j.location : {};
+      const company = isObj(j.company) ? str(j.company.name) : undefined;
+      return [
+        {
+          sourceJobId: id,
+          job: finalizeJob({
+            title,
+            company: company ?? (source.label || source.token),
+            location: str(loc.fullLocation) ?? [str(loc.city), str(loc.region), str(loc.country)?.toUpperCase()].filter(Boolean).join(', '),
+            employmentType: isObj(j.typeOfEmployment) ? str(j.typeOfEmployment.label) : undefined,
+            workArrangement: loc.remote === true ? 'remote' : loc.hybrid === true ? 'hybrid' : 'unknown',
+            descriptionText: '',
+            datePosted: str(j.releasedDate),
+            url: `https://jobs.smartrecruiters.com/${encodeURIComponent(source.token)}/${id}`,
+            adapter: 'smartrecruiters-api',
+          }),
+        },
+      ];
+    });
+  },
+  async details(found, source, get) {
+    const out: DiscoveredJob[] = [];
+    for (const [i, d] of found.entries()) {
+      if (i >= MAX_DETAILS) {
+        out.push(d);
+        continue;
+      }
+      try {
+        const body = await get(`https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(source.token)}/postings/${encodeURIComponent(d.sourceJobId)}`);
+        const sections = isObj(body) && isObj(body.jobAd) && isObj(body.jobAd.sections) ? body.jobAd.sections : {};
+        const html = ['jobDescription', 'qualifications', 'additionalInformation']
+          .map((k) => (isObj(sections[k]) ? str((sections[k] as Json).text) : undefined))
+          .filter(Boolean)
+          .join('\n');
+        const { completeness: _c, missingFields: _m, warnings: _w, adapter: _a, ...base } = d.job;
+        out.push({
+          ...d,
+          job: finalizeJob({
+            ...base,
+            descriptionText: htmlToTextLite(html),
+            descriptionHtml: html || undefined,
+            url: (isObj(body) && str(body.postingUrl)) || d.job.url,
+            applyUrl: (isObj(body) && str(body.applyUrl)) || undefined,
+            adapter: 'smartrecruiters-api',
+          }),
+        });
+      } catch {
+        out.push(d); // keep the posting without its description; it's still listed
+      }
+    }
+    return out;
+  },
+};
+
+const recruitee: SourceAdapter = {
+  kind: 'recruitee',
+  label: 'Recruitee',
+  apiOrigin: 'https://*.recruitee.com/*',
+  endpoint: (t) => `https://${encodeURIComponent(t)}.recruitee.com/api/offers/`,
+  boardUrl: (t) => `https://${encodeURIComponent(t)}.recruitee.com/`,
+  parse(body, source) {
+    if (!isObj(body) || !Array.isArray(body.offers)) throw new Error('Unexpected Recruitee response');
+    return body.offers.filter(isObj).flatMap((j) => {
+      const id = j.id !== undefined ? String(j.id) : undefined;
+      const title = str(j.title);
+      const url = str(j.careers_url);
+      if (!id || !title || !url) return [];
+      const html = [str(j.description), str(j.requirements)].filter(Boolean).join('\n');
+      const sal = isObj(j.salary) ? j.salary : undefined;
+      const salary: Salary | undefined =
+        sal && (num(Number(sal.min)) || num(Number(sal.max)))
+          ? { min: num(Number(sal.min)) || undefined, max: num(Number(sal.max)) || undefined, currency: str(sal.currency), period: /hour/i.test(str(sal.period) ?? '') ? 'hour' : 'year' }
+          : undefined;
+      return [
+        {
+          sourceJobId: id,
+          job: finalizeJob({
+            title,
+            company: str(j.company_name) ?? (source.label || source.token),
+            location: str(j.location) ?? [str(j.city), str(j.country)].filter(Boolean).join(', '),
+            employmentType: str(j.employment_type_code)?.replace(/_/g, ' '),
+            workArrangement: j.remote === true ? 'remote' : j.hybrid === true ? 'hybrid' : j.on_site === true ? 'onsite' : 'unknown',
+            salary,
+            descriptionText: htmlToTextLite(html),
+            descriptionHtml: html || undefined,
+            datePosted: str(j.published_at)?.replace(' UTC', 'Z').replace(' ', 'T'),
+            url,
+            applyUrl: str(j.careers_apply_url),
+            adapter: 'recruitee-api',
+          }),
+        },
+      ];
+    });
+  },
+};
+
+export const SOURCE_ADAPTERS: Record<DiscoverySourceKind, SourceAdapter> = { greenhouse, lever, ashby, workable, smartrecruiters, recruitee };
+
+/**
+ * The board name from what the user typed: a bare name, or a pasted board / posting URL.
+ * Recruitee boards are subdomains (company.recruitee.com); the others are the first path segment.
+ */
+export function boardToken(kind: DiscoverySourceKind, input: string): string {
+  const raw = input.trim();
+  if (!/^https?:\/\//i.test(raw) && !/\.[a-z]{2,}\//i.test(raw)) return raw.split(/[/?#]/)[0] ?? '';
+  try {
+    const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+    if (kind === 'recruitee') return u.hostname.endsWith('.recruitee.com') ? u.hostname.split('.')[0]! : '';
+    // apply.workable.com/api/v1/widget/accounts/<name> and jobs.smartrecruiters.com/<Company>/<id> both work.
+    const parts = u.pathname.split('/').filter(Boolean);
+    if (kind === 'workable' && parts[0] === 'api') return parts.at(-1) ?? '';
+    if (kind === 'workable' && parts[0] === 'j') return ''; // a posting link has no account name in it
+    return parts[0] ?? '';
+  } catch {
+    return '';
+  }
+}
 
 export function titleFilterMatches(title: string, filter: string): boolean {
   const terms = filter
@@ -207,7 +385,21 @@ export async function fetchSource(
     if (res.status === 429) throw new Error(`${adapter.label} rate limit reached; try again later.`);
     if (!res.ok) throw new Error(`${adapter.label} returned HTTP ${res.status}.`);
     const body: unknown = await res.json();
-    return adapter.parse(body, source).filter((d) => titleFilterMatches(d.job.title, source.titleFilter));
+    const found = adapter.parse(body, source).filter((d) => titleFilterMatches(d.job.title, source.titleFilter));
+    if (!adapter.details) return found;
+    clearTimeout(timer); // the list arrived; each detail request gets its own time limit
+    const get = async (url: string) => {
+      const one = new AbortController();
+      const t = setTimeout(() => one.abort(), timeoutMs);
+      try {
+        const r = await fetchImpl(url, { signal: one.signal, headers: { Accept: 'application/json' }, credentials: 'omit' });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return (await r.json()) as unknown;
+      } finally {
+        clearTimeout(t);
+      }
+    };
+    return await adapter.details(found, source, get);
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw new Error(`${adapter.label} did not respond within ${timeoutMs / 1000}s.`);
     throw err;

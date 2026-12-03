@@ -21,6 +21,8 @@ const LIVE_HOSTS = [
   'https://*.successfactors.eu/*',
   'https://jobs.jobvite.com/*',
   'https://*.bamboohr.com/*',
+  'https://*.recruitee.com/*',
+  'https://*.teamtailor.com/*',
 ];
 
 // One id for the whole build. WXT runs a separate Vite build per entrypoint group (the
@@ -70,10 +72,13 @@ export default defineConfig({
       'https://*.successfactors.eu/*',
       'https://jobs.jobvite.com/*',
       'https://*.bamboohr.com/*',
+      'https://*.recruitee.com/*',
+      'https://*.teamtailor.com/*',
       // Documented public job-board APIs (discovery)
       'https://boards-api.greenhouse.io/*',
       'https://api.lever.co/*',
       'https://api.ashbyhq.com/*',
+      'https://api.smartrecruiters.com/*',
       // User-specified career sites and the user's own backend, requested per origin
       'https://*/*',
       // Local model servers (Ollama, LM Studio, llama.cpp) and a local backend

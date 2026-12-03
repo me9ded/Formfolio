@@ -10,8 +10,7 @@ Recently done: Workday detection and repeatable work-history filling, the side p
   - Pickers that didn't keep a value: Greenhouse's phone country, Lever's current location, SmartRecruiters' phone country code and city.
   - Jobvite's apply page loads no form while its reCAPTCHA call is blocked by the harness guard.
 - **Education entries on more layouts**, and certifications / languages sections.
-- **More ATS adapters**: iCIMS, Teamtailor, Recruitee, Personio. Only public job pages, and only where the terms allow it.
-- **Workable and SmartRecruiters job feeds** via their public APIs (verify the current terms and limits first).
+- **More ATS adapters**: Personio. Only public job pages, and only where the terms allow it.
 - **Taxonomy editor**: let users add aliases and families (e.g. a niche framework) without code changes.
 - **Profile from multiple résumés**: merge with conflict review.
 - **Calendar export (.ics)** for follow-ups and interviews.

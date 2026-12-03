@@ -39,6 +39,10 @@ Each one is requested individually, from a button you press, with Chrome's permi
 | `https://*.successfactors.com/*`, `https://*.successfactors.eu/*` | … → SuccessFactors → Enable | SuccessFactors job pages and application forms |
 | `https://jobs.jobvite.com/*` | … → Jobvite → Enable | Jobvite job pages and application forms |
 | `https://*.bamboohr.com/*` | … → BambooHR → Enable | BambooHR job pages and application forms |
+| `https://*.recruitee.com/*` | … → Recruitee → Enable, or adding a Recruitee board in Job feeds | Recruitee job pages, application forms and the public Careers Site API (`<company>.recruitee.com/api/offers/`) |
+| `https://*.teamtailor.com/*` | … → Teamtailor → Enable | Teamtailor job pages and application forms |
+| `https://api.smartrecruiters.com/*` | Adding a SmartRecruiters board in Job feeds | The public Posting API (list, then up to 40 postings' details per refresh) |
+| `https://apply.workable.com/*` (feeds) | Adding a Workable board in Job feeds | Workable's public jobs endpoint for an account |
 | All of the above at once | Side panel Home, Settings or Settings → Job sites → **Enable all supported sites** | One Chrome prompt for every supported site, so the on-page Autofill button works there without the toolbar icon |
 | `https://boards-api.greenhouse.io/*` | Job Matches → add a Greenhouse board | Public Greenhouse Job Board API |
 | `https://api.lever.co/*` | Job Matches → add a Lever board | Public Lever Postings API |
