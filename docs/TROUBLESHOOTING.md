@@ -1,9 +1,9 @@
 # Troubleshooting
 
 ### Updating the extension didn't work
-- **Reload it in place.** After `npm run build`, press the reload button (↻) on Job Copilot in `chrome://extensions`. Choosing **Load unpacked** again with the same `extension/dist/chrome-mv3` folder also works. Either way, your profile and settings are kept.
-- **Keep Developer mode on.** Recent versions of Chrome turn unpacked extensions off when they're reloaded with Developer mode off, and the card then shows Job Copilot switched off. Turn Developer mode on (top right), switch Job Copilot back on, and reload it.
-- **Don't press Remove to update.** Removing deletes everything Job Copilot saved in this browser: profile, résumés, answers and tracker. If you ever need to remove it, export a backup first from the dashboard's **Settings → Data**.
+- **Reload it in place.** After `npm run build`, press the reload button (↻) on Formfolio in `chrome://extensions`. Choosing **Load unpacked** again with the same `extension/dist/chrome-mv3` folder also works. Either way, your profile and settings are kept.
+- **Keep Developer mode on.** Recent versions of Chrome turn unpacked extensions off when they're reloaded with Developer mode off, and the card then shows Formfolio switched off. Turn Developer mode on (top right), switch Formfolio back on, and reload it.
+- **Don't press Remove to update.** Removing deletes everything Formfolio saved in this browser: profile, résumés, answers and tracker. If you ever need to remove it, export a backup first from the dashboard's **Settings → Data**.
 - **Loading a different folder** adds a second, empty copy, because Chrome identifies an unpacked extension by its folder. To keep your data, export a backup from the old copy, then import it into the new one before removing the old copy.
 - After reloading, close and reopen the side panel, and reload any job page that was already open.
 
@@ -17,24 +17,24 @@
 This is intentional. Those sites' terms prohibit automated extraction by add-ons. Paste the posting in the side panel's **Job** tab or **Tracker → Add job**.
 
 ### Autofill
-- **"Chrome hasn't let Job Copilot into this page yet"**: Chrome only lets Job Copilot into a page after you open its toolbar popup on that page, right-click the page → **Autofill with Job Copilot**, or press `Alt+Shift+J`. Pressing Autofill in an already-open panel isn't enough. After that message, click the toolbar icon (within two minutes) and press **Continue autofill**. Access ends when the page moves to another site, so for applications that continue on another site, click the icon again there, or enable the site in the dashboard's **Settings → Job sites** for permanent access.
+- **"Chrome hasn't let Formfolio into this page yet"**: Chrome only lets Formfolio into a page after you open its toolbar popup on that page, right-click the page → **Autofill with Formfolio**, or press `Alt+Shift+J`. Pressing Autofill in an already-open panel isn't enough. After that message, click the toolbar icon (within two minutes) and press **Continue autofill**. Access ends when the page moves to another site, so for applications that continue on another site, click the icon again there, or enable the site in the dashboard's **Settings → Job sites** for permanent access.
 - **The icon opens a small popup, not the panel**: that's expected. Use **Autofill this application** or **Open side panel** in it. If nothing opens after an upgrade, reload the extension in `chrome://extensions`.
 - **It stopped at "Your answers"**: those are questions with no saved answer. Written ones get a **suggested answer** built from your résumé: read it, edit it, press **Use this answer**. Choices (Yes / No, dropdowns) list the page's own options: pick one and press **Fill in**. Then **Continue autofill**. Tick "Remember" to answer the same question automatically next time; saved answers are in the panel's **Settings**.
-- **No suggested answer for a question**: the question asks about something your profile doesn't mention (for example a skill you didn't list). Job Copilot won't claim it. Write it yourself, or add the experience to your profile first.
+- **No suggested answer for a question**: the question asks about something your profile doesn't mention (for example a skill you didn't list). Formfolio won't claim it. Write it yourself, or add the experience to your profile first.
 - **"Use this answer" is greyed out**: replace the `[bracketed]` part (only you know why you want the job), or shorten the answer below the page's character limit.
 - **Work experience entries weren't filled**: the section needs an **Add** button labelled with the section ("Add Work Experience", or "Add" under a Work Experience heading) and job title / company fields. Unusual layouts may not be recognised; fill those entries by hand. Autofill never deletes entries the page already has.
 - **"the form didn't move to the next step"**: the page rejected something (the messages are shown). Fix it on the page and press **Autofill** again.
-- **CAPTCHA or sign-in**: do it yourself on the page, then press **Autofill** again. Job Copilot never solves CAPTCHAs or signs in for you.
+- **CAPTCHA or sign-in**: do it yourself on the page, then press **Autofill** again. Formfolio never solves CAPTCHAs or signs in for you.
 - **A dropdown wasn't chosen**: the saved answer didn't match any option closely enough, or two options matched equally well. Autofill doesn't guess: the field is listed under **Couldn't fill** (or as a question) with the page's own options. Pick one there, or save your answer using the option's wording, e.g. "Decline to self-identify".
 - **"Couldn't fill" list**: fields Autofill tried but the page didn't accept, or that the page changed back afterwards. They're outlined in red on the page and are never counted as filled. Use **Fill in** to try a different value, **Show on page** to scroll to it, or fix it on the page yourself.
-- **"Part of this page wasn't filled"**: the application (or part of it) sits in a frame from another site, which Chrome only lets Job Copilot into with your permission. Press **Allow access to …** and then Autofill again. Job Copilot never works around this.
-- **"Needs access to …"**: the application moved to another site (often after **Apply**). Press **Allow access**, or click the Job Copilot icon on that page and press **Continue autofill**.
+- **"Part of this page wasn't filled"**: the application (or part of it) sits in a frame from another site, which Chrome only lets Formfolio into with your permission. Press **Allow access to …** and then Autofill again. Formfolio never works around this.
+- **"Needs access to …"**: the application moved to another site (often after **Apply**). Press **Allow access**, or click the Formfolio icon on that page and press **Continue autofill**.
 - **"Worked out from your profile, check these"**: values like province, country or a phone country code were derived from your saved location and number rather than typed by you. Check them on the page.
 - **"Last step is yours" doesn't appear**: a required question is still empty, a field is flagged as invalid, or the page shows an error. The panel lists what's left. Autofill never says an application is ready while any of that remains.
-- **"The page didn't respond" right after updating the extension**: reload the application page. A page opened before the update may still hold the old filler; Job Copilot replaces it, but a page in the middle of loading can't answer.
+- **"The page didn't respond" right after updating the extension**: reload the application page. A page opened before the update may still hold the old filler; Formfolio replaces it, but a page in the middle of loading can't answer.
 - **Wrong first / last name split**: correct it once under **Answers for application questions → What Autofill types into forms**. It's remembered.
 - **Form inside a frame isn't filled**: frames from another site need access to that site. Use **Allow access to …** in the Autofill report, or enable the site in Settings → Job sites.
-- **Résumé not attached**: the report says why. The field already had a file (kept unless overwriting is allowed), the field's accepted types don't include your file's type, the page rejected the file (its message is shown), there was no upload field, or attaching is turned off. Choose another file under **Résumé to attach**, or attach it on the page yourself. Uploading a résumé to Job Copilot doesn't attach it anywhere by itself.
+- **Résumé not attached**: the report says why. The field already had a file (kept unless overwriting is allowed), the field's accepted types don't include your file's type, the page rejected the file (its message is shown), there was no upload field, or attaching is turned off. Choose another file under **Résumé to attach**, or attach it on the page yourself. Uploading a résumé to Formfolio doesn't attach it anywhere by itself.
 - **Some sites ignore the clicks**: a few sites only accept "trusted" input from a real mouse or keyboard. On those, finish the remaining steps yourself.
 
 ### How Autofill did on live sites
@@ -79,7 +79,7 @@ AI is off by default. Choose a provider per feature in **Settings → AI**.
 ### AI errors
 | Message | Fix |
 |---|---|
-| *Allow Job Copilot to reach http://localhost…* | Press **Grant access** (Chrome asks once per origin). |
+| *Allow Formfolio to reach http://localhost…* | Press **Grant access** (Chrome asks once per origin). |
 | *Could not reach the AI provider* | Is Ollama / your server running? For Ollama, start it with `OLLAMA_ORIGINS=chrome-extension://*` so it accepts requests from the extension. |
 | *The OpenAI-compatible option is for local servers only* | Hosted providers must go through your backend so keys stay server-side. |
 | *Confirm in Settings → AI that you agree…* | Tick the backend consent checkbox. |

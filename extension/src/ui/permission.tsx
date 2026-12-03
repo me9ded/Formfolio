@@ -77,8 +77,8 @@ export function EnableAllSites({ compact = false }: { compact?: boolean }) {
       <p className="text-[14px] font-semibold">Autofill on job sites with one click</p>
       <p className="text-[12.5px]">
         {compact
-          ? 'Show an Autofill button on application forms on all supported sites, without opening the toolbar icon first.'
-          : `Lets Job Copilot see job pages and application forms on ${names}. An Autofill button appears on their forms; nothing is filled until you press it (or turn on auto-start).`}
+          ? 'Lets Formfolio read job pages and application forms on supported job sites and show an Autofill button there. Nothing is filled until you press it (or turn on auto-start).'
+          : `Lets Formfolio see job pages and application forms on ${names}. An Autofill button appears on their forms; nothing is filled until you press it (or turn on auto-start).`}
       </p>
       <PermissionButton origins={ALL_SUPPORTED_ORIGINS} label="Enable all supported sites" />
     </div>

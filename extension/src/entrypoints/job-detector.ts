@@ -144,12 +144,12 @@ export default defineUnlistedScript(() => {
         .hint { font: 400 12px/1.4 system-ui, sans-serif; margin: 0 0 6px; background: #33383d; color: #fcfbf8; padding: 6px 10px; border-radius: 8px; max-width: 280px; }
       </style>
       <div class="hint" hidden role="status"></div>
-      <div class="pill" role="region" aria-label="Job Copilot">
+      <div class="pill" role="region" aria-label="Formfolio">
         <span class="logo" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>
         <span class="label"></span>
         <button class="save" type="button"></button>
         <button class="details" type="button">Autofill</button>
-        <button class="close" type="button" aria-label="Hide Job Copilot on this page">✕</button>
+        <button class="close" type="button" aria-label="Hide Formfolio on this page">✕</button>
       </div>`;
 
     const label = root.querySelector('.label') as HTMLElement;
@@ -192,7 +192,9 @@ export default defineUnlistedScript(() => {
       setTimeout(() => (hint.hidden = true), 6000);
     };
 
-    save.addEventListener('click', async () => {
+    // Only real clicks count: a script on the page can't save, open the panel or hide the button.
+    save.addEventListener('click', async (e) => {
+      if (!e.isTrusted) return;
       try {
         await ask('detector/save');
         setSaved();
@@ -200,14 +202,16 @@ export default defineUnlistedScript(() => {
         showHint(e instanceof Error ? e.message : 'Could not save this job');
       }
     });
-    root.querySelector('.details')!.addEventListener('click', async () => {
+    root.querySelector('.details')!.addEventListener('click', async (e) => {
+      if (!e.isTrusted) return;
       try {
         await ask('detector/openPanel');
       } catch {
-        showHint('Click the Job Copilot icon in the toolbar, then press Autofill.');
+        showHint('Click the Formfolio icon in the toolbar, then press Autofill.');
       }
     });
-    root.querySelector('.close')!.addEventListener('click', () => {
+    root.querySelector('.close')!.addEventListener('click', (e) => {
+      if (!e.isTrusted) return;
       dismissed = true; // stays hidden on this page until it reloads
       removeButton();
     });

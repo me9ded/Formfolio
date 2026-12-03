@@ -150,7 +150,7 @@ export function SavedJobsView() {
       </div>
       {!pool?.length ? (
         <EmptyState icon={<Icon.Bookmark size={28} />} title={showDismissed ? 'No dismissed jobs' : 'No saved jobs yet'}>
-          Press Add job to paste one in, save jobs from Job Matches, or use the Job Copilot button on job sites you turn on in Settings → Job sites.
+          Press Add job to paste one in, save jobs from Job Matches, or use the Formfolio button on job sites you turn on in Settings → Job sites.
         </EmptyState>
       ) : !list.length ? (
         <EmptyState title="No jobs match these filters" />
@@ -326,7 +326,7 @@ function SourcesCard({ settings, onRun, busy }: { settings: Settings; onRun: (id
     if (d.sources.some((s) => s.kind === kind && s.token.toLowerCase() === t.toLowerCase())) return setError('That board is already added.');
     // Requested inside the click gesture.
     const granted = await browser.permissions.request({ origins: [SOURCE_ADAPTERS[kind].apiOrigin] });
-    if (!granted) return setError(`Job Copilot needs access to ${SOURCE_ADAPTERS[kind].apiOrigin.replace('/*', '')} to read this board.`);
+    if (!granted) return setError(`Formfolio needs access to ${SOURCE_ADAPTERS[kind].apiOrigin.replace('/*', '')} to read this board.`);
     await updateSettings((s) => ({ ...s, discovery: { ...s.discovery, sources: [...s.discovery.sources, parsed.data] } }));
     setToken('');
     setLabel('');

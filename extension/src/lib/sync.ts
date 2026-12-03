@@ -13,7 +13,7 @@ async function endpoint(): Promise<{ url: string; token: string; origin: string 
   const origin = originPattern(base);
   if (!origin) throw new Error('The backend URL is not valid.');
   if (!ai.backend.token) throw new Error('Add your backend access token first.');
-  if (!(await browser.permissions.contains({ origins: [origin] }))) throw new Error(`Allow Job Copilot to reach ${origin.replace('/*', '')} first.`);
+  if (!(await browser.permissions.contains({ origins: [origin] }))) throw new Error(`Allow Formfolio to reach ${origin.replace('/*', '')} first.`);
   return { url: `${base}/v1/sync`, token: ai.backend.token, origin };
 }
 

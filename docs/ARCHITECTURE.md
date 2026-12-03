@@ -56,7 +56,7 @@
 The extension has **no static content scripts and no install-time host access**.
 
 1. **Enabled sites.** When you enable a site, Chrome grants that origin; `syncContentScripts()` registers `job-detector.js` for exactly the granted origins (`scripting.registerContentScripts`, `persistAcrossSessions`). It re-syncs on install, startup, `permissions.onAdded/onRemoved` and custom-site changes.
-2. **Any other page.** Opening the toolbar popup (`openPanelOnActionClick` is off; the popup's buttons call `sidePanel.open` synchronously inside the click), the right-click **Autofill with Job Copilot** item or `Alt+Shift+J` grants `activeTab` for that tab. Autofill then injects `form-filler.js` with `scripting.executeScript`. The menu item and shortcut store `request:autofill` (tab id + time) in session storage; the panel picks it up once, within 30 s. The popup's **Autofill** button stores the same request. When Autofill fails for lack of access it stores `request:autofill-access`; opening the popup on that tab within 2 min (which grants access) shows **Continue autofill**.
+2. **Any other page.** Opening the toolbar popup (`openPanelOnActionClick` is off; the popup's buttons call `sidePanel.open` synchronously inside the click), the right-click **Autofill with Formfolio** item or `Alt+Shift+J` grants `activeTab` for that tab. Autofill then injects `form-filler.js` with `scripting.executeScript`. The menu item and shortcut store `request:autofill` (tab id + time) in session storage; the panel picks it up once, within 30 s. The popup's **Autofill** button stores the same request. When Autofill fails for lack of access it stores `request:autofill-access`; opening the popup on that tab within 2 min (which grants access) shows **Continue autofill**.
 3. **Restricted sites** (LinkedIn, Indeed, Glassdoor, ZipRecruiter) are refused before injection. The user pastes the posting with **Add job**.
 
 ## Service-worker lifecycle
@@ -165,7 +165,7 @@ Autofill is generic: it works on forms it has no site rules for. Site hints (`si
 3. press Next / Apply;
 4. poll the tab and frame state (URL, load status, `documentId`, step signature) and new tabs opened from it, until it moves, navigates, opens a new tab, is refused (validation messages), or access is lost.
 
-Cross-origin frames Chrome doesn't let it into are reported (with an **Allow access** button that requests the optional host permission) and never bypassed. When **Apply** opens a new tab, autofill continues there if it can reach it. A `window.open` hook is installed in the page only for the duration of Job Copilot's own Apply press, so a blocked popup can be followed in the same tab.
+Cross-origin frames Chrome doesn't let it into are reported (with an **Allow access** button that requests the optional host permission) and never bypassed. When **Apply** opens a new tab, autofill continues there if it can reach it. A `window.open` hook is installed in the page only for the duration of Formfolio's own Apply press, so a blocked popup can be followed in the same tab.
 
 **Résumé attachment.** The file is assigned with `DataTransfer` and only reported as attached once the input holds it and the page shows no upload error. A field that already has a file is kept unless the overwrite setting allows replacing it.
 

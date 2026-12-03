@@ -65,7 +65,7 @@ export function isHoneypot(el: HTMLElement): boolean {
   return style.opacity === '0' && style.pointerEvents === 'none';
 }
 
-/** Job Copilot's own on-page UI (toast, in-page panel). */
+/** Formfolio's own on-page UI (toast, in-page panel). */
 export const isOwnUi = (el: Element) => !!el.closest('job-copilot-root, job-copilot-toast');
 
 export function isTopFrame(doc: Document): boolean {

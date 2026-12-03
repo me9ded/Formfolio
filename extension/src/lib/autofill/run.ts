@@ -6,7 +6,7 @@ import { findCountry, findRegion, parseLocation } from '../geo';
 import { letterPdf, resumePdf, safeFilename } from '../resume/export';
 import { getResumeFile } from '../storage/repo';
 import { AUTOFILL_KEYS, type AutofillKey, type AutofillSettings, type CoverLetter, type JobRecord, type Profile, type ResumeContent, type ResumeVersion } from '../types';
-import { bytesToBase64 } from '../util';
+import { bytesToBase64, isHttpUrl } from '../util';
 import { ATS_HOST_RE, CHAT_FRAME_RE } from './engine/steps';
 import { emptyReport, mergeInto, type AnswerBank, type AnswerOutcome, type FillData, type FillFile, type FillHistory, type FillLists, type FillReport, type FillRequest, type FrameNote, type StepOptions, type SubmitProbe, type SubmitState } from './fill';
 import { runSteps, type AdvanceOutcome, type StepDriver, type StepFacts, type StepResult } from './progress';
@@ -203,7 +203,7 @@ const isAccessError = (err: unknown) => /cannot access|permission|host|must requ
 
 const lostAccess = (err: unknown) =>
   isAccessError(err)
-    ? new NoAccessError('Chrome hasn’t let Job Copilot into this page yet. Click the Job Copilot icon in your browser toolbar (top right) while you’re on this page and press “Continue autofill”. Or right-click the page → “Autofill with Job Copilot”.')
+    ? new NoAccessError('Chrome hasn’t let Formfolio into this page yet. Click the Formfolio icon in your browser toolbar (top right) while you’re on this page and press “Continue autofill”. Or right-click the page → “Autofill with Formfolio”.')
     : new AutofillError(friendlyInjectionError(err).replace('analyzed', 'filled').replace('Analyze', 'Autofill'));
 
 /** Injects this build's filler. With `frameIds`, only there; otherwise every frame Chrome lets the extension into. */
@@ -340,7 +340,7 @@ class TabDriver implements StepDriver {
     this.waitMs = 0;
     report.frames = { inaccessible };
     report.tabId = tabId;
-    // The application is inside a frame Job Copilot can't open (yet): say so instead of "no form".
+    // The application is inside a frame Formfolio can't open (yet): say so instead of "no form".
     const blocked = !facts.form ? inaccessible[0] : undefined;
     if (blocked) {
       report.needsAccess = { host: blocked.host, origin: originOf(blocked.url), url: blocked.url };
@@ -401,7 +401,8 @@ class TabDriver implements StepDriver {
         navigating = true;
         continue;
       }
-      if (state.result.opened && state.result.blocked) {
+      // The page can write these attributes itself, so only a web address is ever followed.
+      if (state.result.blocked && isHttpUrl(state.result.opened)) {
         // The page tried to open the form in a popup that Chrome blocked: follow it in this tab.
         await browser.tabs.update(tabId, { url: state.result.opened });
         navigating = true;
@@ -464,7 +465,7 @@ const hostName = (url: string) => {
 };
 
 /**
- * During Job Copilot's own "Apply" press only, notes a `window.open` URL in
+ * During Formfolio's own "Apply" press only, notes a `window.open` URL in
  * the page (main world), so a form that opens in a popup can be followed in
  * this tab if Chrome blocks the popup. Removed a few seconds later.
  */
@@ -500,9 +501,11 @@ async function hookWindowOpen(tabId: number, frameId: number): Promise<void> {
 }
 
 function summary(r: FillReport): string {
-  const n = r.filled.length;
+  // Counted as the side panel counts them: the résumé and cover letter are named, not counted as fields.
+  const n = r.filled.filter((f) => f.key !== 'resume' && f.key !== 'coverLetter').length;
+  const extras = [r.filled.some((f) => f.key === 'resume') && 'attached your résumé', r.filled.some((f) => f.key === 'coverLetter') && 'added your cover letter'].filter(Boolean);
   const needs = r.unanswered.length + (r.failed?.length ?? 0) + (r.unverified?.length ?? 0);
-  const head = `Job Copilot filled ${n} field${n === 1 ? '' : 's'} (outlined in green)`;
+  const head = `Formfolio filled ${n} field${n === 1 ? '' : 's'} (outlined in green)${extras.length ? `, ${extras.join(', ')}` : ''}`;
   if (r.stop === 'submit_ready') return `${head}. Review them, then press “${r.submitLabel ?? 'Submit'}” yourself.`;
   return needs ? `${head}. ${needs} need${needs === 1 ? 's' : ''} you (outlined in red or amber); see the side panel.` : `${head}.`;
 }
@@ -576,7 +579,7 @@ export async function submitInTab(tabId: number, waitMs = 15_000): Promise<Submi
   }
   const probes = (await callFiller<SubmitProbe>(tabId, 'submitProbe', [])).filter((r) => r.result?.submit);
   if (!probes.length) return { status: 'blocked', message: 'No submit button was found on this page. Press it on the page yourself.' };
-  if (probes.length > 1) return { status: 'blocked', message: 'More than one part of the page has a submit button, so Job Copilot won’t guess. Press Submit on the page yourself.' };
+  if (probes.length > 1) return { status: 'blocked', message: 'More than one part of the page has a submit button, so Formfolio won’t guess. Press Submit on the page yourself.' };
   const [{ frameId, documentId, result: probe }] = probes as [FrameResult<SubmitProbe> & { result: SubmitProbe }];
   if (probe.captcha) return { status: 'blocked', message: 'The page shows a CAPTCHA. Solve it, then press Submit on the page yourself.' };
   if (!probe.ready) {

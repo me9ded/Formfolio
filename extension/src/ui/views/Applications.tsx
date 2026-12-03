@@ -241,7 +241,7 @@ function ConfirmAppliedDialog({ app, onClose }: { app: ApplicationRecord | null;
         </>
       }
     >
-      <p className="mb-3 text-[13px]">Job Copilot submits an application only when you press Submit for it. Confirm only if you actually sent it.</p>
+      <p className="mb-3 text-[13px]">Formfolio submits an application only when you press Submit for it. Confirm only if you actually sent it.</p>
       <Field label="Date submitted">{(id) => <Input id={id} type="date" value={date} max={toDateInput(new Date().toISOString())} onChange={(e) => setDate(e.target.value)} />}</Field>
       {confirm.error && <Alert tone="bad">{confirm.error}</Alert>}
     </Dialog>

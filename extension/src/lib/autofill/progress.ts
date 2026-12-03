@@ -40,7 +40,7 @@ export type AdvanceOutcome =
   | { outcome: 'new_tab'; tabId: number }
   /** Nothing changed: the page refused the step. */
   | { outcome: 'unchanged'; errors: string[] }
-  /** The page moved somewhere Job Copilot has no access to (yet). */
+  /** The page moved somewhere Formfolio has no access to (yet). */
   | { outcome: 'no_access'; host: string; origin: string; url?: string; newTab?: number };
 
 export interface StepDriver {
@@ -72,7 +72,7 @@ export async function runSteps(driver: StepDriver, opts: LoopOptions): Promise<F
     if (facts.captcha) return finish('captcha');
     if (!facts.form) {
       if (facts.login) return finish('login');
-      // The application sits in a frame (or page) Job Copilot may not open yet.
+      // The application sits in a frame (or page) Formfolio may not open yet.
       if (step.needsAccess && !facts.open) return finish('needs_access');
       // A job page whose form opens behind an "Apply" button (sometimes followed by a chooser: "Apply Manually").
       if (opts.advance && facts.open && opens < MAX_OPENS && report.steps === 0) {

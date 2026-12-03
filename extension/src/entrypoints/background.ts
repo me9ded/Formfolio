@@ -63,7 +63,7 @@ export default defineBackground(() => {
   });
   browser.tabs.onRemoved.addListener((tabId) => void forgetTab(tabId));
 
-  // Right-click → "Autofill with Job Copilot" and the keyboard shortcut grant access to this page
+  // Right-click → "Autofill with Formfolio" and the keyboard shortcut grant access to this page
   // (activeTab), open the panel, and ask it to autofill. Only the tab id is stored.
   const autofillFrom = (tab: { id?: number; windowId?: number } | undefined) => {
     if (!tab?.id || tab.windowId === undefined) return;
@@ -97,7 +97,7 @@ async function createMenus(): Promise<void> {
   await browser.contextMenus.removeAll();
   browser.contextMenus.create({
     id: MENU_AUTOFILL,
-    title: 'Autofill with Job Copilot',
+    title: 'Autofill with Formfolio',
     contexts: ['page', 'frame', 'editable'],
   });
 }

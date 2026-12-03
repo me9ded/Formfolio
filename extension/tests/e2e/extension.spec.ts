@@ -38,7 +38,11 @@ async function resumePdf(): Promise<Buffer> {
 }
 
 /** Clicks a button inside a closed shadow root (the on-page button) through CDP, which can see into it. */
-async function clickInClosedShadow(page: Page, host: string, buttonClass: string): Promise<void> {
+/**
+ * Clicks a button inside a closed shadow root. `user` is a real mouse click at the button's position,
+ * as the applicant would make; `script` is a `click()` from a script, as a page could fake one.
+ */
+async function clickInClosedShadow(page: Page, host: string, buttonClass: string, how: 'user' | 'script' = 'user'): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
   type N = { nodeId: number; nodeName: string; attributes?: string[]; children?: N[]; shadowRoots?: N[] };
   const find = (n: N, inside: boolean): N | undefined => {
@@ -54,8 +58,16 @@ async function clickInClosedShadow(page: Page, host: string, buttonClass: string
   };
   let button: N | undefined;
   await expect.poll(async () => (button = find(((await cdp.send('DOM.getDocument', { depth: -1, pierce: true })) as { root: N }).root, false)), { timeout: 10_000 }).toBeTruthy();
-  const { object } = (await cdp.send('DOM.resolveNode', { nodeId: button!.nodeId })) as { object: { objectId: string } };
-  await cdp.send('Runtime.callFunctionOn', { objectId: object.objectId, functionDeclaration: 'function () { this.click(); }' });
+  if (how === 'script') {
+    const { object } = (await cdp.send('DOM.resolveNode', { nodeId: button!.nodeId })) as { object: { objectId: string } };
+    await cdp.send('Runtime.callFunctionOn', { objectId: object.objectId, functionDeclaration: 'function () { this.click(); }' });
+  } else {
+    await page.bringToFront();
+    await cdp.send('DOM.scrollIntoViewIfNeeded', { nodeId: button!.nodeId });
+    const { quads } = (await cdp.send('DOM.getContentQuads', { nodeId: button!.nodeId })) as { quads: number[][] };
+    const q = quads[0]!;
+    await page.mouse.click((q[0]! + q[4]!) / 2, (q[1]! + q[5]!) / 2);
+  }
   await cdp.detach();
 }
 
@@ -99,6 +111,26 @@ test('manifest requests only minimal permissions', async ({ sw }) => {
   expect(await sw.evaluate(() => chrome.sidePanel.getPanelBehavior())).toMatchObject({ openPanelOnActionClick: false });
   expect(Object.keys(m.commands ?? {})).toContain('autofill-page');
   expect((m.content_security_policy as { extension_pages?: string } | undefined)?.extension_pages).toContain("script-src 'self'");
+});
+
+test('extension pages never try to build code from strings', async ({ ctx, extensionId }) => {
+  for (const path of ['sidepanel.html', 'dashboard.html', 'popup.html']) {
+    const page = await ctx.newPage();
+    // Chrome blocks eval and new Function on extension pages and fires securitypolicyviolation for every
+    // attempt, even one the code catches. Record them from before the page's own scripts run.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __csp?: string[] };
+      w.__csp = [];
+      document.addEventListener('securitypolicyviolation', (e) => w.__csp!.push(`${e.violatedDirective} ${e.blockedURI}`));
+    });
+    await page.goto(ext(extensionId, path));
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(300);
+    // [] and not undefined: the listener was in place. Before zod was set to jitless (src/lib/zod.ts),
+    // this reported two blocked evals on the side panel: zod's probe for whether it may compile code.
+    expect(await page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp), path).toEqual([]);
+    await page.close();
+  }
 });
 
 test('side panel reads an uploaded PDF résumé locally and shows what it found', async ({ ctx, extensionId }) => {
@@ -210,7 +242,7 @@ test('on a page Chrome has not let it into, Autofill explains the toolbar click 
   await form.bringToFront();
   await openTab(panel, 'Autofill');
   await panel.getByRole('button', AUTOFILL_BUTTON).click();
-  await expect(panel.getByText('Click the Job Copilot icon in your browser toolbar')).toBeVisible({ timeout: 10_000 });
+  await expect(panel.getByText('Click the Formfolio icon in your browser toolbar')).toBeVisible({ timeout: 10_000 });
   const pending = await storage<{ tabId: number }>(panel, 'session', 'request:autofill-access');
   // (The extension can't even look this tab up by URL: it has no access to it.)
   const active = await panel.evaluate(async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id);
@@ -245,7 +277,7 @@ test('popup: Autofill hands the current tab to the side panel, which fills it', 
   await panel.close();
 });
 
-test('right-click “Autofill with Job Copilot” makes the panel fill that tab on its own', async ({ ctx, extensionId, sw, baseUrl }) => {
+test('right-click “Autofill with Formfolio” makes the panel fill that tab on its own', async ({ ctx, extensionId, sw, baseUrl }) => {
   const form = await ctx.newPage();
   await form.goto(`${baseUrl}/apply-form.html`);
   const panel = await ctx.newPage();
@@ -372,9 +404,15 @@ test('auto-detects a job on an enabled site, scores it and shows the badge', asy
   expect(await job.evaluate(() => document.querySelectorAll('img[src="x"]').length)).toBe(0);
 });
 
-test('saves the detected job from the on-page button and tracks it in the dashboard', async ({ ctx, extensionId, baseUrl }) => {
+test('saves the detected job from the on-page button and tracks it in the dashboard', async ({ ctx, extensionId, sw, baseUrl }) => {
   const job = ctx.pages().find((p) => p.url().startsWith(`${baseUrl}/lever-jsonld.html`))!;
+  const savedJobs = () => sw.evaluate(async () => Object.entries(await chrome.storage.local.get(null)).filter(([k, v]) => k.startsWith('job:') && (v as { saved?: boolean }).saved).length);
+  // A click made by a script (as the page could fake) is ignored: only the applicant's own click saves.
+  await clickInClosedShadow(job, 'job-copilot-root', 'save', 'script');
+  await job.waitForTimeout(750);
+  expect(await savedJobs()).toBe(0);
   await clickInClosedShadow(job, 'job-copilot-root', 'save');
+  await expect.poll(savedJobs, { timeout: 10_000 }).toBe(1);
   const ui = await ctx.newPage();
   await ui.goto(ext(extensionId, 'dashboard.html#saved'));
   await ui.getByRole('button', { name: /Frontend Engineer/ }).first().click();

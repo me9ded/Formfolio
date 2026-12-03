@@ -31,7 +31,7 @@ export function detectKind(name: string, data: Uint8Array): ResumeFileKind {
   if (startsWith(data, [0xd0, 0xcf, 0x11, 0xe0]))
     throw new ResumeFileError('Legacy .doc files (and password-protected .docx files) are not supported. Save the résumé as .docx or PDF and try again.');
   if (startsWith(data, [0x89, 0x50, 0x4e, 0x47]) || startsWith(data, [0xff, 0xd8, 0xff]) || /\.(png|jpe?g|heic|webp|tiff?)$/i.test(name))
-    throw new ResumeFileError('This is an image. Job Copilot reads the text of PDF, DOCX or TXT résumés; a photo or scan would need text recognition (OCR) first.');
+    throw new ResumeFileError('This is an image. Formfolio reads the text of PDF, DOCX or TXT résumés; a photo or scan would need text recognition (OCR) first.');
   if (startsWith(data, [0x7b, 0x5c, 0x72, 0x74, 0x66])) throw new ResumeFileError('RTF files are not supported. Save the résumé as .docx or PDF and try again.');
   if (/\.(txt|md|text)$/i.test(name)) return 'text';
   if (/\.pdf$/i.test(name)) throw new ResumeFileError('This file has a .pdf name but is not a valid PDF.');
@@ -70,7 +70,7 @@ const list = (ns: number[]) => (ns.length === 1 ? `Page ${ns[0]}` : `Pages ${ns.
 /**
  * Judges whether text extraction worked. Scanned pages have no text layer and
  * fonts without a character map come out as private-use or replacement
- * characters; both need OCR, which Job Copilot does not do.
+ * characters; both need OCR, which Formfolio does not do.
  */
 export function assessText(text: string, opts: { kind: ResumeFileKind; pageChars?: number[]; totalPages?: number }): TextQuality {
   const warnings: string[] = [];

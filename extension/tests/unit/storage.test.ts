@@ -156,7 +156,7 @@ describe('export / import / delete', () => {
   });
 
   it('rejects files that are not backups', async () => {
-    await expect(importBackup({ hello: 'world' }, 'merge')).rejects.toThrow(/not a Job Copilot backup/);
+    await expect(importBackup({ hello: 'world' }, 'merge')).rejects.toThrow(/not a Formfolio backup/);
     await expect(importBackup({ format: 'job-copilot-backup', schemaVersion: 999, data: {} }, 'merge')).rejects.toThrow(/newer version/);
   });
 });

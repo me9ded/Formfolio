@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { setApplicationStatus } from '../../lib/storage/repo';
 import type { ApplicationRecord, JobRecord } from '../../lib/types';
-import { formatDate } from '../../lib/util';
+import { formatDate, isHttpUrl } from '../../lib/util';
 import { Alert, Badge, Button, Dialog, EmptyState, Field, Input, Loading, Select, useToast } from '../components';
 import { useAction, useActiveTabId, useApplications, useJobs } from '../hooks';
 import { StartQueueButton } from '../StartQueue';
@@ -93,7 +93,7 @@ export function TrackerTab() {
 function TrackerRow({ row, onMove }: { row: Row; onMove: (s: Stage) => void }) {
   const { app, job } = row;
   const link = job?.applyUrl || job?.url;
-  const safeLink = link && /^https?:\/\//i.test(link) ? link : undefined;
+  const safeLink = isHttpUrl(link) ? link : undefined;
   return (
     <li className="flex flex-col gap-1.5 rounded-lg border border-line bg-surface p-3" aria-label={`${job?.title ?? 'Job'} at ${job?.company ?? ''}`}>
       <div className="flex items-start justify-between gap-2">
