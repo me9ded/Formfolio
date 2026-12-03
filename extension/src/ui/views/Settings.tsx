@@ -148,10 +148,10 @@ function SitesSection({ settings }: { settings: Settings }) {
         )}
       </Card>
       <Card title="On-page button">
-        <Checkbox label="Show a small match button on detected job pages" hint="Detection still runs when this is off; results appear in the toolbar badge and side panel." checked={settings.showOnPageButton} onChange={(v) => void save((s) => ({ ...s, showOnPageButton: v }))} />
+        <Checkbox label="Show the Formfolio button on job postings and application forms" hint="Detection still runs when this is off; results appear in the toolbar badge and side panel." checked={settings.showOnPageButton} onChange={(v) => void save((s) => ({ ...s, showOnPageButton: v }))} />
       </Card>
       <Alert tone="neutral" title="Not supported for automatic reading">
-        {RESTRICTED_HOSTS.map((r) => r.label).join(', ')} prohibit automated extraction by add-ons in their terms. On those sites, select the job description, right-click and choose “Send selected text to Job Copilot”, or paste it in the Current Job view.
+        {RESTRICTED_HOSTS.map((r) => r.label).join(', ')} prohibit automated extraction by add-ons in their terms, so Formfolio never reads or fills their pages. To check a job from one of them, copy its description and paste it into the side panel’s Job tab.
       </Alert>
     </div>
   );
@@ -598,7 +598,7 @@ function BackendCard({ settings }: { settings: Settings }) {
       </div>
       <div className="mt-3">
         <Checkbox
-          label="I understand that when I press an AI button, the job text and relevant parts of my profile are sent to my backend and from there to the model provider it is configured with."
+          label="I understand that when I use an AI feature (an AI button, or Autofill with “Fill written questions with AI” on), the job text and relevant parts of my profile are sent to my backend and from there to the model provider it is configured with, and that Upload backup sends a full copy of my data to my backend."
           checked={b.consented}
           onChange={(v) => void setB({ consented: v })}
         />
@@ -653,7 +653,7 @@ function DataSection() {
     <div className="flex flex-col gap-3">
       <Card title="Back up and restore" subtitle="Backups include your profile, résumés, jobs, applications and settings. Your backend token is never included.">
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" icon={<Icon.Download size={14} />} onClick={async () => downloadBlob(JSON.stringify(await exportAll(), null, 2), `job-copilot-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json')}>
+          <Button variant="primary" icon={<Icon.Download size={14} />} onClick={async () => downloadBlob(JSON.stringify(await exportAll(), null, 2), `formfolio-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json')}>
             Export backup
           </Button>
           <Select aria-label="Import mode" className="w-auto" value={mode} onChange={(e) => setMode(e.target.value as 'merge' | 'replace')}>
@@ -687,12 +687,12 @@ function DataSection() {
             icon={<Icon.Table size={14} />}
             onClick={async () => {
               const jobs = await listJobs();
-              downloadBlob(jobsToCsv(jobs, await matchJobs(jobs)), 'job-copilot-jobs.csv', 'text/csv');
+              downloadBlob(jobsToCsv(jobs, await matchJobs(jobs)), 'formfolio-jobs.csv', 'text/csv');
             }}
           >
             Jobs CSV
           </Button>
-          <Button icon={<Icon.Table size={14} />} onClick={async () => downloadBlob(applicationsToCsv(await listApplications(), new Map((await listJobs()).map((j) => [j.id, j]))), 'job-copilot-applications.csv', 'text/csv')}>
+          <Button icon={<Icon.Table size={14} />} onClick={async () => downloadBlob(applicationsToCsv(await listApplications(), new Map((await listJobs()).map((j) => [j.id, j]))), 'formfolio-applications.csv', 'text/csv')}>
             Applications CSV
           </Button>
         </div>
@@ -744,11 +744,11 @@ function DataSection() {
 const PERMISSION_INFO: Record<string, string> = {
   storage: 'Saves your profile, jobs and settings in this browser.',
   unlimitedStorage: 'Lets large résumés and many saved jobs fit without hitting the default quota.',
-  sidePanel: 'Shows the main Job Copilot panel beside the page.',
-  activeTab: 'Lets you analyze the current tab when you click Analyze — only that tab, only then.',
-  scripting: 'Runs the job extractor on enabled sites or when you click Analyze.',
+  sidePanel: 'Shows the main Formfolio panel beside the page.',
+  activeTab: 'When you open the toolbar popup, use the right-click menu or the keyboard shortcut, lets Formfolio read and fill that one tab until it navigates away.',
+  scripting: 'Reads job postings on sites you enabled or when you click Analyze, fills the application form when you press Autofill (or automatically, if you turned on auto-start), and presses Submit only when you choose Review & submit → Submit this application.',
   alarms: 'Schedules job feed refreshes and follow-up checks.',
-  contextMenus: 'Adds “Send selection to Job Copilot” to the right-click menu.',
+  contextMenus: 'Adds “Autofill with Formfolio” to the right-click menu.',
   notifications: 'Optional: follow-up and new-match alerts.',
 };
 
@@ -768,10 +768,11 @@ function PrivacySection() {
     <div className="flex flex-col gap-3">
       <Card title="How your data is handled">
         <ul className="list-disc space-y-1 pl-4 text-[13px]">
-          <li>Everything is stored locally in this browser. There is no Job Copilot account or server unless you run your own backend.</li>
-          <li>Job pages are read only on sites you enable, or when you click Analyze. Browsing history and other pages are never collected.</li>
+          <li>Everything is stored locally in this browser. There is no Formfolio account or server unless you run your own backend.</li>
+          <li>Job pages are read only on sites you enable, or on a page where you use the toolbar icon, the right-click menu or the shortcut. Other pages and your browsing history are never read. The addresses of job pages you analyze, save or autofill are kept only in this browser.</li>
           <li>Matching, tailoring, cover-letter templates and interview prep run on your device.</li>
-          <li>Job and profile text leaves your device only when you press an AI button for a feature you configured, or when you press Upload backup.</li>
+          <li>Autofill puts your details and résumé into the application form you are on. That site can read them, and receives them when the application is submitted.</li>
+          <li>Job and profile text goes to an AI provider only for features you turned on: when you press an AI button, or during Autofill if “Fill written questions with AI” is on. A full backup goes to your backend only when you press Upload backup.</li>
           <li>Job feeds fetch public job-board APIs for companies you add; only the company identifier is sent.</li>
           <li>Text from job pages is treated as untrusted: it is sanitized before display and fenced off from instructions when sent to an AI model.</li>
         </ul>
@@ -801,7 +802,7 @@ function PrivacySection() {
                 ))}
               </ul>
             ) : (
-              <p className="text-[12.5px] text-muted">None. Job Copilot can only read a page when you click Analyze.</p>
+              <p className="text-[12.5px] text-muted">None. Formfolio can only read a page after you use its toolbar icon, right-click menu or shortcut on that page.</p>
             )}
           </>
         )}

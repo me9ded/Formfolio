@@ -105,7 +105,7 @@ function ResumeFiles({ empty, onDraft }: { empty: boolean; onDraft: (d: ResumeDr
   if (empty)
     return (
       <Card title="Résumé">
-        <p className="mb-2 text-[12.5px] text-muted">Upload your résumé once. Job Copilot reads it here in your browser and shows what it found (roles, education, skills, projects) so you can check it before saving. Autofill and suggested answers then reuse it.</p>
+        <p className="mb-2 text-[12.5px] text-muted">Upload your résumé once. Formfolio reads it here in your browser and shows what it found (roles, education, skills, projects) so you can check it before saving. Autofill and suggested answers then reuse it.</p>
         <ResumeDrop onDraft={onDraft} label="Upload résumé" />
       </Card>
     );

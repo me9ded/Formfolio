@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import type { z } from 'zod';
+import type { z } from '../zod';
 import { createJobRecord, findDuplicate, mergeExtraction, type DuplicateReason } from '../jobs';
 import type { JobAnalysis } from '../matching/analysis';
 import {
@@ -44,7 +44,9 @@ async function readKey<S extends z.ZodType>(key: string, schema: S, fallback: ()
   if (raw === undefined) return fallback();
   const parsed = schema.safeParse(raw);
   if (parsed.success) return parsed.data;
-  console.warn(`[job-copilot] stored "${key}" failed validation; using defaults where needed`, parsed.error.issues.slice(0, 3));
+  // Where and why only: an issue can carry the stored value itself, which may be personal data.
+  const where = parsed.error.issues.slice(0, 3).map((i) => `${i.path.join('.') || '(root)'}: ${i.code}`);
+  console.warn(`[job-copilot] stored "${key}" failed validation; using defaults where needed`, where);
   return fallback();
 }
 
@@ -440,7 +442,7 @@ const RECORD_SCHEMAS: Array<[string | RegExp, z.ZodType]> = [
 /** Restores a backup after validating every record. Invalid records are reported, not written. */
 export async function importBackup(file: unknown, mode: 'merge' | 'replace'): Promise<ImportReport> {
   if (!file || typeof file !== 'object' || (file as BackupFile).format !== 'job-copilot-backup')
-    throw new Error('This file is not a Job Copilot backup.');
+    throw new Error('This file is not a Formfolio backup.');
   const backup = file as BackupFile;
   if (backup.schemaVersion > SCHEMA_VERSION) throw new Error('This backup was made by a newer version of the extension.');
   if (!backup.data || typeof backup.data !== 'object') throw new Error('Backup has no data.');

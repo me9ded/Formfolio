@@ -19,7 +19,7 @@ export type QuestionCategory = 'contact' | 'eligibility' | 'sponsorship' | 'sala
 export const NEVER_RE =
   /password|captcha|\bssn\b|social security|\bsin\b|social insurance|national (id|insurance)|passport|date of birth|birth ?date|\bdob\b|credit card|card number|\bcvv\b|bank account|routing number|driver'?s? licen[cs]e|licen[cs]e number|health (card|insurance number)|\btax (id|number)\b|\bitin\b|maiden name/;
 
-/** Signing is the applicant's act: Job Copilot never types a signature, even if it is just the name. */
+/** Signing is the applicant's act: Formfolio never types a signature, even if it is just the name. */
 export const SIGNATURE_RE = /signature|\be ?sign|\bsign (here|below|your name)|\binitials\b|type your (full |legal )?name (to|as) (sign|confirm|acknowledge|attest)|electronic(ally)? sign/;
 
 /** Details of someone else (a reference, an emergency contact, a referrer): never the applicant's own. */

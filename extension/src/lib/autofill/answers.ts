@@ -251,7 +251,7 @@ export function composeAnswer(label: string, profile: ResumeContent, job?: Extra
       const missing = asked.filter((s) => !skillEvidence(profile, s).evidence.length && !declared(profile, s));
       const known = asked.filter((s) => !missing.includes(s));
       if (!known.length)
-        return { ...base, missingSkills: missing, note: `Your résumé doesn't mention ${listJoin(missing)}. Job Copilot won't claim experience you haven't listed: write this one yourself, or add it to your profile first.` };
+        return { ...base, missingSkills: missing, note: `Your résumé doesn't mention ${listJoin(missing)}. Formfolio won't claim experience you haven't listed: write this one yourself, or add it to your profile first.` };
       const ev = pick(opts.short ? 1 : 3, (e) => e.skills.some((s) => known.includes(s)));
       const { roles } = skillEvidence(profile, known[0]!);
       const months = spanMonths(roles, opts.now);

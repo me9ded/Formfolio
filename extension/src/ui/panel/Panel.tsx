@@ -100,7 +100,7 @@ export function Panel() {
           <header className="flex items-center gap-2 border-b border-line bg-surface px-3 py-1.5">
             <img src="/icon/32.png" alt="" width={20} height={20} />
             <h1 className="min-w-0 flex-1 truncate text-[14px] font-semibold">
-              <span className="sr-only">Job Copilot: </span>
+              <span className="sr-only">Formfolio: </span>
               {TITLES[tab]}
             </h1>
             <button type="button" aria-label="Settings" aria-pressed={tab === 'settings'} className={cx('rounded-md p-1.5 hover:bg-subtle', tab === 'settings' ? 'text-accent' : 'text-muted hover:text-fg')} onClick={() => go(tab === 'settings' ? 'home' : 'settings')}>

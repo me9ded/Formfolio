@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../zod';
 import { profileText } from '../matching/analysis';
 import type { ExtractedJob, MatchResult, PrepItem, ResumeContent } from '../types';
 import { uid } from '../util';

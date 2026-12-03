@@ -54,7 +54,7 @@ export function HomeTab({ tabId, go }: { tabId: number | null | undefined; go: (
       {empty ? (
         <div className="flex flex-col items-start gap-2 rounded-lg border border-accent/40 bg-accent-soft p-3.5">
           <p className="text-[15px] font-semibold">Start with your résumé</p>
-          <p className="text-[12.5px]">Upload it once (PDF or Word). Job Copilot reads it in your browser and uses it to fill applications, draft answers and score jobs. Nothing is uploaded.</p>
+          <p className="text-[12.5px]">Upload it once (PDF or Word). Formfolio reads it in your browser, without uploading it, and uses it to fill applications, draft answers and score jobs. The file is sent only with applications you autofill.</p>
           <Button variant="primary" icon={<Icon.Upload size={15} />} onClick={() => go('profile')}>
             Upload résumé
           </Button>

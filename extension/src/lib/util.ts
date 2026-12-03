@@ -54,6 +54,21 @@ export function uniqBy<T>(items: T[], key: (t: T) => string): T[] {
   });
 }
 
+/**
+ * True only for an absolute http: or https: URL. Job links come from web pages
+ * and job-board APIs, so check them with this before opening or linking to
+ * them: it keeps javascript:, data:, file: and chrome: URLs out.
+ */
+export function isHttpUrl(url: string | null | undefined): url is string {
+  if (!url) return false;
+  try {
+    const { protocol } = new URL(url);
+    return protocol === 'https:' || protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
 }

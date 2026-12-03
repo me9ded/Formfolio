@@ -6,7 +6,7 @@ import { profileIsEmpty } from '../../lib/matching/service';
 import { send } from '../../lib/messages';
 import { setJobSaved, upsertJob } from '../../lib/storage/repo';
 import type { ExtractedJob } from '../../lib/types';
-import { nowIso } from '../../lib/util';
+import { isHttpUrl, nowIso } from '../../lib/util';
 import type { TabDetection } from '../../lib/detection';
 import { Alert, Button, Card, EmptyState, Loading, useToast } from '../components';
 import { useAction, useJobs, useMatch, useProfile, useSettings, useTabDetection } from '../hooks';
@@ -54,7 +54,7 @@ export function JobTab({ tabId, go }: { tabId: number | null | undefined; go: (t
       <div className="flex flex-col gap-3">
         {restricted ? (
           <Alert tone="neutral" title={`${restricted} isn’t read automatically`}>
-            <p>{restricted}’s terms don’t allow add-ons to read or automate its pages, so Job Copilot stays off there. Paste the job description to see how you match, and autofill works once “Apply” takes you to the company’s own application form.</p>
+            <p>{restricted}’s terms don’t allow add-ons to read or automate its pages, so Formfolio stays off there. Paste the job description to see how you match, and autofill works once “Apply” takes you to the company’s own application form.</p>
             <div className="mt-2">
               <Button size="sm" variant="primary" icon={<Icon.Clipboard size={14} />} onClick={() => setManual({ open: true, seed: { url: detection?.url } })}>
                 Paste job description
@@ -165,7 +165,7 @@ export function JobTab({ tabId, go }: { tabId: number | null | undefined; go: (t
           <Description job={job} />
         </div>
       </details>
-      {job.applyUrl && /^https?:\/\//i.test(job.applyUrl) && job.applyUrl !== detection?.url && (
+      {isHttpUrl(job.applyUrl) && job.applyUrl !== detection?.url && (
         <Button size="sm" variant="ghost" icon={<Icon.External size={14} />} onClick={() => void browser.tabs.update(tabId ?? undefined, { url: job.applyUrl })}>
           Open the application page
         </Button>

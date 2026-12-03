@@ -125,7 +125,7 @@ export const PROVIDERS: Record<Exclude<AiProviderId, 'none'>, ProviderInfo> = {
   },
   backend: {
     id: 'backend',
-    label: 'Your Job Copilot backend',
+    label: 'Your Formfolio backend',
     note: 'Your own FastAPI server holds hosted-provider API keys server-side. Hosting it may cost money; hosted model usage is billed by the provider.',
     baseUrl: (s) => s.backend.baseUrl,
     model: (s) => s.backend.model || 'server default',

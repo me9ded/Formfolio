@@ -20,4 +20,4 @@ Results go to `test-results/live/<site>.json` (summary plus the full fill report
 
 ## Be gentle
 
-These are real sites. Run a few targets at a time and not repeatedly: Workday (Cloudflare) and SmartRecruiters (DataDome) start showing bot checks after several automated visits in a row. Job Copilot then correctly stops with "captcha", but you learn nothing about the form.
+These are real sites. Run a few targets at a time and not repeatedly: Workday (Cloudflare) and SmartRecruiters (DataDome) start showing bot checks after several automated visits in a row. Formfolio then correctly stops with "captcha", but you learn nothing about the form.

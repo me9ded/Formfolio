@@ -87,7 +87,7 @@ export function App() {
                   </button>
                 ))}
               </nav>
-              <p className="mt-auto px-2 text-[11.5px] text-muted">Your data stays in this browser.</p>
+              <p className="mt-auto px-2 text-[11.5px] text-muted">Your data is stored in this browser.</p>
             </aside>
             <div className="flex min-w-0 flex-1 flex-col">
               <nav aria-label="Sections" className="flex gap-1 overflow-x-auto border-b border-line bg-surface px-2 py-1.5 md:hidden">
@@ -111,7 +111,7 @@ function Brand() {
   return (
     <span className="inline-flex items-center gap-2 text-[14px] font-semibold">
       <img src="/icon/32.png" alt="" width={20} height={20} />
-      Job Copilot
+      Formfolio
     </span>
   );
 }

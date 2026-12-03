@@ -73,7 +73,7 @@ export interface FrameNote {
  * - errors: the form rejected the step, or fields are invalid (messages in `errors`)
  * - captcha / login: the user has to do this part
  * - navigating: a button opened another page; press Autofill again there
- * - needs_access: the form moved to a page or frame Job Copilot may not open yet
+ * - needs_access: the form moved to a page or frame Formfolio may not open yet
  * - done: filled, no next or submit button found
  * - no_form: nothing fillable on the page
  */
@@ -96,7 +96,7 @@ export interface FillReport {
   resumeInputFound: boolean;
   /** Set by the extension: the saved job this application is for. */
   jobId?: string;
-  /** Fields Job Copilot tried and couldn't fill (no matching choice, or the page refused the value). */
+  /** Fields Formfolio tried and couldn't fill (no matching choice, or the page refused the value). */
   failed?: FailedField[];
   /** Fields that took the value but changed or cleared it afterwards. */
   unverified?: FailedField[];
@@ -106,7 +106,7 @@ export interface FillReport {
   frames?: { inaccessible: FrameNote[] };
   /** A Next button is waiting (stepping through was off). */
   moreSteps?: boolean;
-  /** The form continues on a site Job Copilot needs permission for. */
+  /** The form continues on a site Formfolio needs permission for. */
   needsAccess?: { host: string; origin: string; url?: string };
   /** The application opened in another tab. */
   newTab?: { tabId: number; accessible: boolean };

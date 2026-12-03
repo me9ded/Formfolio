@@ -55,9 +55,11 @@ export const test = base.extend<
   backend: [
     async ({}, use) => {
       const dir = resolve(HERE, '../../../backend');
-      const uvicorn = resolve(dir, '.venv/bin/uvicorn');
+      // BACKEND_VENV points at another virtualenv with the backend's dependencies (default: backend/.venv).
+      const venv = process.env.BACKEND_VENV ? resolve(process.env.BACKEND_VENV) : resolve(dir, '.venv');
+      const uvicorn = resolve(venv, 'bin/uvicorn');
       // A virtualenv whose Python is gone (e.g. removed by a Homebrew upgrade) can't start: treat it as not installed.
-      if (!existsSync(uvicorn) || !existsSync(resolve(dir, '.venv/bin/python'))) return use(null);
+      if (!existsSync(uvicorn) || !existsSync(resolve(venv, 'bin/python'))) return use(null);
       const token = 'e2e-token-0123456789abcdefghijk';
       const port = 18_000 + Math.floor(Math.random() * 1000);
       const db = resolve(mkdtempSync(resolve(tmpdir(), 'jc-')), 'e2e.db');

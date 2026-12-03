@@ -1,4 +1,4 @@
-# Job Copilot backend (optional)
+# Formfolio backend (optional)
 
 A small FastAPI service you run yourself. The extension works fully without it. Use it when you want to:
 
@@ -57,7 +57,7 @@ Hosted usage is billed by the provider to your key. This project doesn't state p
 ## Connect the extension
 
 Settings → AI:
-1. Pick **Your Job Copilot backend** for one or more features.
+1. Pick **Your Formfolio backend** for one or more features.
 2. Enter the backend URL and the `APP_TOKEN`.
 3. Press **Grant access** for that origin.
 4. Tick the consent checkbox.

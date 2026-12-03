@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import type { z } from 'zod';
+import type { z } from '../zod';
 import { getSettings, withLock } from '../storage/repo';
 import { KEYS } from '../storage/schema';
 import type { AiFeature, AiProviderId, AiSettings } from '../types';
@@ -188,7 +188,7 @@ export async function resolveProvider(feature: AiFeature, settings?: AiSettings)
     if (!s.backend.consented) throw new AiError('consent', 'Confirm in Settings → AI that you agree to send job and profile text to your backend and its model provider.');
     if (!s.backend.token) throw new AiError('config', 'Add your backend access token in Settings → AI.');
   }
-  if (!(await browser.permissions.contains({ origins: [origin] }))) throw new AiError('permission', `Allow Job Copilot to reach ${origin.replace('/*', '')}.`, origin);
+  if (!(await browser.permissions.contains({ origins: [origin] }))) throw new AiError('permission', `Allow Formfolio to reach ${origin.replace('/*', '')}.`, origin);
   return { id, origin };
 }
 

@@ -4,7 +4,7 @@ import { optionScore, sameText } from './match';
 import { containsWords, normalize, textOf } from './text';
 
 /**
- * Verification: reads back what a control shows after Job Copilot set it.
+ * Verification: reads back what a control shows after Formfolio set it.
  * A field counts as filled only when this agrees with the answer.
  */
 

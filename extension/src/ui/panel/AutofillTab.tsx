@@ -176,7 +176,7 @@ export function AutofillTab({ tabId, go }: { tabId: number | null | undefined; g
 
       {toSign.length > 0 && (
         <Alert tone="warn" title="Sign these yourself">
-          <p>Job Copilot never signs or initials for you.</p>
+          <p>Formfolio never signs or initials for you.</p>
           <ul className="mt-1 flex flex-col gap-1">
             {toSign.map((u) => (
               <li key={u.id ?? u.label} className="flex items-center justify-between gap-2">
@@ -233,7 +233,7 @@ export function AutofillTab({ tabId, go }: { tabId: number | null | undefined; g
       {report && report.stop === 'submit_ready' && (
         <Card title="Last step is yours">
           <p className="text-[12.5px]">
-            Review every field on the page{report.unanswered.length ? ' (optional questions above are still empty)' : ''}, then press {report.submitLabel ? `“${report.submitLabel}”` : 'Submit'} yourself, or use Review &amp; submit. Job Copilot submits only when you press it, one application at a time.
+            Review every field on the page{report.unanswered.length ? ' (optional questions above are still empty)' : ''}, then press {report.submitLabel ? `“${report.submitLabel}”` : 'Submit'} yourself, or use Review &amp; submit. Formfolio submits only when you press it, one application at a time.
           </p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             <Button size="sm" variant="primary" icon={<Icon.Check size={14} />} disabled={tabId == null} onClick={() => setReviewOpen(true)}>
@@ -563,7 +563,7 @@ function ReviewSubmitDialog({
             {report.filled.length} field{report.filled.length === 1 ? '' : 's'} filled
             {inferred.length ? `, ${inferred.length} worked out from your profile` : ''}
           </li>
-          <li>Résumé: {resume ?? 'none attached by Job Copilot'}</li>
+          <li>Résumé: {resume ?? 'none attached by Formfolio'}</li>
           {ai.length > 0 && <li>Written by AI, check these: {ai.map((f) => f.label).join(', ')}</li>}
           {report.unanswered.length > 0 && <li>Optional questions left empty: {report.unanswered.length}</li>}
         </ul>

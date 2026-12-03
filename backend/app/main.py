@@ -1,4 +1,4 @@
-"""Job Copilot backend: optional companion for the browser extension.
+"""Formfolio backend: optional companion for the browser extension.
 
 - POST /v1/complete  hosted-model completions; provider keys stay server-side
 - GET  /v1/usage     usage summary and limits
@@ -64,13 +64,13 @@ def create_app(settings: Settings | None = None, provider: Provider | None = Non
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        log.info("Job Copilot backend started with provider=%s", prov.name)
+        log.info("Formfolio backend started with provider=%s", prov.name)
         yield
         engine.dispose()
 
     # No CORS middleware: extension pages with host permission for this origin are not
     # subject to CORS, and websites have no reason to call this API.
-    app = FastAPI(title="Job Copilot backend", version="0.1.0", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(title="Formfolio backend", version="0.1.0", lifespan=lifespan, docs_url=None, redoc_url=None)
     bearer = HTTPBearer(auto_error=False)
 
     def db() -> Iterator[Session]:
@@ -156,7 +156,7 @@ def create_app(settings: Settings | None = None, provider: Provider | None = Non
         except ValueError as e:
             raise HTTPException(400, "Body must be JSON.") from e
         if not isinstance(data, dict) or data.get("format") != "job-copilot-backup":
-            raise HTTPException(400, "Body is not a Job Copilot backup.")
+            raise HTTPException(400, "Body is not a Formfolio backup.")
         blob = session.get(SyncBlob, 1)
         text = raw.decode("utf-8")
         if blob is None:

@@ -1,7 +1,7 @@
 import type { Question } from './discover';
 
 /**
- * On-page marks: green for fields Job Copilot filled and verified, red
+ * On-page marks: green for fields Formfolio filled and verified, red
  * dashed for ones it couldn't fill, amber for required questions still
  * waiting for the applicant. A mark clears when the user focuses the field.
  */
@@ -15,7 +15,7 @@ const STYLE: Record<Tone, string> = {
 
 /** Elements this script filled, so a second run doesn't report them as "already typed". */
 export const ours = new WeakSet<Element>();
-/** What Job Copilot last wrote into a field; a different value later means the user edited it. */
+/** What Formfolio last wrote into a field; a different value later means the user edited it. */
 export const written = new WeakMap<Element, string>();
 /** Controls inside work-history / education entries, filled by `fillHistory` and skipped elsewhere. */
 export const claimed = new WeakSet<Element>();

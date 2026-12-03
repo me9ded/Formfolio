@@ -72,7 +72,7 @@ export function Popup() {
     <Shell>
       {pending && (
         <Alert tone="accent" title="Ready to continue">
-          <p>Job Copilot now has access to this page.</p>
+          <p>Formfolio now has access to this page.</p>
           <div className="mt-2">
             <Button variant="primary" icon={<Icon.Form size={15} />} onClick={autofill}>
               Continue autofill
@@ -174,7 +174,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="flex w-[360px] flex-col gap-3 bg-canvas p-3">
       <header className="flex items-center gap-2">
         <img src="/icon/32.png" alt="" width={20} height={20} />
-        <h1 className="flex-1 text-[14px] font-semibold">Job Copilot</h1>
+        <h1 className="flex-1 text-[14px] font-semibold">Formfolio</h1>
         <button
           type="button"
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-muted hover:bg-subtle hover:text-fg"

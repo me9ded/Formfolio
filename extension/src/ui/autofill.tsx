@@ -187,7 +187,7 @@ export function useAutofill(tabId: number | null | undefined, opts: { jobId?: st
       throw err;
     }
     const endTab = r.tabId ?? id;
-    // The form moved to a page Job Copilot may not open yet: the popup there offers "Continue autofill".
+    // The form moved to a page Formfolio may not open yet: the popup there offers "Continue autofill".
     if (r.stop === 'needs_access') await browser.storage.session.set({ [SESSION_KEYS.autofillNeedsAccess]: { tabId: endTab, at: Date.now() } });
     else await browser.storage.session.remove(SESSION_KEYS.autofillNeedsAccess);
     if (tailored && r.resume?.status === 'attached') r = { ...r, tailored };
@@ -254,7 +254,7 @@ const STOP_TEXT: Record<FillReport['stop'], (r: FillReport) => string> = {
   login: () => 'This site wants you to sign in or create an account first. Do that, then press Autofill again.',
   navigating: () => 'The application form is still loading. Press Autofill again once it’s open.',
   needs_access: (r) =>
-    `The application continues on ${r.needsAccess?.host ?? 'another site'}, which Job Copilot can’t open yet. Allow it below, or click the Job Copilot icon in the toolbar on that page and press “Continue autofill”.`,
+    `The application continues on ${r.needsAccess?.host ?? 'another site'}, which Formfolio can’t open yet. Allow it below, or click the Formfolio icon in the toolbar on that page and press “Continue autofill”.`,
   max_steps: () => 'Stopped after many steps to be safe. Press Autofill again to keep going.',
   done: () => 'Filled what was on this page. No Next or Submit button was found.',
   no_form: () => 'No application form was found on this page. Open the job’s application form, then press Autofill.',
@@ -354,7 +354,7 @@ export function FillResult({ report, attach }: { report: FillReport; attach: str
   );
 }
 
-/** Frames and pages Job Copilot couldn't reach: reported, with a way to allow access (never bypassed). */
+/** Frames and pages Formfolio couldn't reach: reported, with a way to allow access (never bypassed). */
 function AccessNotices({ report }: { report: FillReport }) {
   const blocked = report.frames?.inaccessible ?? [];
   const need = report.needsAccess;
@@ -365,10 +365,10 @@ function AccessNotices({ report }: { report: FillReport }) {
       <Alert tone="warn" role="note" title={need ? `Needs access to ${need.host}` : 'Part of this page wasn’t filled'}>
         {blocked.length > 0 && (
           <p>
-            The form inside {blocked.map((b) => b.host).join(', ')} is from another site. Chrome only lets Job Copilot into it with your permission, so nothing there was filled or checked.
+            The form inside {blocked.map((b) => b.host).join(', ')} is from another site. Chrome only lets Formfolio into it with your permission, so nothing there was filled or checked.
           </p>
         )}
-        {need && !blocked.length && <p>Chrome only lets Job Copilot into {need.host} with your permission.</p>}
+        {need && !blocked.length && <p>Chrome only lets Formfolio into {need.host} with your permission.</p>}
         {origins.length > 0 && (
           <div className="mt-1.5">
             <PermissionButton origins={origins.map((o) => `${o}/*`)} label={`Allow access to ${origins.map((o) => new URL(o).hostname).join(', ')}`} variant="secondary" />
@@ -380,7 +380,7 @@ function AccessNotices({ report }: { report: FillReport }) {
   );
 }
 
-/** Fields Job Copilot tried and couldn't fill, or that the page changed back: with the reason and a way to answer. */
+/** Fields Formfolio tried and couldn't fill, or that the page changed back: with the reason and a way to answer. */
 export function FailedList({ report, busy, onAnswer, onReveal, onSkip }: { report: FillReport; busy: boolean; onAnswer: (q: FailedField, value: string, remember: boolean) => Promise<unknown>; onReveal: (q: FailedField) => void; onSkip: (q: FailedField) => void }) {
   const items = [...(report.failed ?? []), ...(report.unverified ?? [])];
   if (!items.length) return null;

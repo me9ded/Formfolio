@@ -19,7 +19,10 @@
  * chrome.storage.session (cleared when the browser closes):
  *   tab:<tabId>      TabDetection for the page currently open in that tab
  *   ui:request       { view, jobId? } a view requested by the popup/context menu
- *   pending:manual   { text, url } text sent from the context menu
+ *   request:autofill { tabId, at } "Autofill this tab" from the right-click menu or keyboard shortcut
+ *   request:autofill-access { tabId, at } a tab whose autofill is waiting for the user to grant access
+ *   queue:applications  the application queue (job ids, position, tab)
+ *   autostart:<tabId> when auto-start last filled that tab
  *   autofill:<tabId> the last autofill report for that tab (shared by popup and side panel)
  *   jobContext:<tabId> the job analysed in that tab, kept across navigation so the application form is tailored to it
  */
@@ -44,7 +47,6 @@ export const PREFIX = { job: 'job:', app: 'app:', file: 'file:' } as const;
 export const SESSION_KEYS = {
   tab: (tabId: number) => `tab:${tabId}`,
   uiRequest: 'ui:request',
-  pendingManual: 'pending:manual',
   /** "Autofill this tab" from the right-click menu or keyboard shortcut, picked up by the side panel. */
   autofillRequest: 'request:autofill',
   /** The application queue (lib/autofill/queue.ts). */

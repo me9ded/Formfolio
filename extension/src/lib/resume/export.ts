@@ -115,7 +115,7 @@ function docxParagraph(l: Line): Paragraph {
 
 function buildDoc(paragraphs: Paragraph[]): Document {
   return new Document({
-    creator: 'Job Copilot',
+    creator: 'Formfolio',
     styles: { default: { document: { run: { font: 'Calibri' } } } },
     sections: [{ properties: { page: { margin: { top: 900, bottom: 900, left: 1000, right: 1000 } } }, children: paragraphs }],
   });
@@ -213,8 +213,8 @@ class PdfWriter {
 async function newPdf(title: string) {
   const doc = await PDFDocument.create();
   doc.setTitle(title);
-  doc.setCreator('Job Copilot');
-  doc.setProducer('Job Copilot');
+  doc.setCreator('Formfolio');
+  doc.setProducer('Formfolio');
   const [regular, bold, italic] = await Promise.all([
     doc.embedFont(StandardFonts.Helvetica),
     doc.embedFont(StandardFonts.HelveticaBold),

@@ -3,6 +3,7 @@ import { jobFreshness } from '../../lib/jobs';
 import { profileIsEmpty } from '../../lib/matching/service';
 import { deleteJob, ensureApplication, patchJob, setJobDismissed, setJobSaved } from '../../lib/storage/repo';
 import type { JobRecord } from '../../lib/types';
+import { isHttpUrl } from '../../lib/util';
 import { Alert, Badge, Button, Card, Dialog, Loading, Select, TextArea, useToast } from '../components';
 import { useAction, useApplications, useMatch, useProfile, useSettings } from '../hooks';
 import { Icon } from '../icons';
@@ -33,7 +34,7 @@ export function JobDetail({ job, onBack }: { job: JobRecord; onBack: () => void 
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const app = apps?.find((a) => a.jobId === job.id);
-  const isLink = /^https?:\/\//.test(job.url);
+  const isLink = isHttpUrl(job.url);
 
   const act = useAction(async (fn: () => Promise<unknown>, msg?: string) => {
     await fn();
@@ -66,7 +67,7 @@ export function JobDetail({ job, onBack }: { job: JobRecord; onBack: () => void 
                   Original posting <Icon.External size={13} />
                 </a>
               )}
-              {job.applyUrl && /^https?:/.test(job.applyUrl) && (
+              {isHttpUrl(job.applyUrl) && (
                 <a className="inline-flex h-8.5 items-center gap-1 px-2 text-[13px] font-medium text-accent" href={job.applyUrl} target="_blank" rel="noopener noreferrer">
                   Apply page <Icon.External size={13} />
                 </a>

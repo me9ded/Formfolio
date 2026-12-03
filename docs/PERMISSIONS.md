@@ -1,6 +1,6 @@
 # Permissions
 
-Job Copilot requests the smallest set of permissions that makes each feature work. Site access is **never** granted at install: every host permission is optional and requested only when you turn on a feature that needs it, and can be revoked in **Settings → Privacy** or `chrome://extensions`.
+Formfolio requests the smallest set of permissions that makes each feature work. Site access is **never** granted at install: every host permission is optional and requested only when you turn on a feature that needs it, and can be revoked in **Settings → Privacy** or `chrome://extensions`.
 
 ## Required permissions
 
@@ -10,9 +10,9 @@ Job Copilot requests the smallest set of permissions that makes each feature wor
 | `unlimitedStorage` | Your uploaded résumé file (kept for autofill), résumé text, many saved jobs and cached scores can exceed the default 10 MB quota. | — |
 | `sidePanel` | Shows the main UI beside the page. | — |
 | `activeTab` | When you open the toolbar popup, use the right-click menu or the keyboard shortcut, the extension may access **that one tab** until it navigates away (for **Autofill**). | Reading any other tab, or the same tab after it navigates, without another click. |
-| `scripting` | Injects the job extractor into (a) sites you enabled, via a dynamically registered content script, and (b) the active tab after an `activeTab` gesture. Injects the form filler (`form-filler.js`) only when you press a Fill, Continue or Submit button; it is never registered to run on its own. If **Apply** opens another page, the filler is injected again there to continue (which needs that site enabled, or another toolbar click). | Injecting anywhere without host permission or a gesture. |
+| `scripting` | Injects the job extractor into (a) sites you enabled, via a dynamically registered content script, and (b) the active tab after an `activeTab` gesture. Injects the form filler (`form-filler.js`) only for an autofill you started: when you press Autofill or Continue, use the right-click menu or the shortcut, or (if you turned on **Start automatically**, off by default) when an application form opens on a site you enabled while the side panel is open. It is never registered to run on its own. **Review & submit → Submit this application** uses it to press the form's Submit button once, on your click. If **Apply** opens another page, the filler is injected again there to continue (which needs that site enabled, or another toolbar click). | Injecting anywhere without host permission or a gesture. |
 | `alarms` | Periodic job-feed refresh and hourly follow-up checks, both off by default. | — |
-| `contextMenus` | Adds "Autofill with Job Copilot" to the right-click menu, which gives access to that one page and starts Autofill. | — |
+| `contextMenus` | Adds "Autofill with Formfolio" to the right-click menu, which gives access to that one page and starts Autofill. | — |
 
 Not requested: `tabs`, `history`, `webNavigation`, `webRequest`, `cookies`, `<all_urls>` host access, or any static content script. The extension never sees your browsing history. It only uses tab IDs and the URL of a tab it has access to.
 
@@ -50,7 +50,7 @@ Each one is requested individually, from a button you press, with Chrome's permi
 | `https://<host>/*` (one host at a time; declared as `https://*/*` so any single host *can* be requested) | Settings → Job sites → add a company careers site, or an AI provider / backend on an https host | That one careers site, or that one backend |
 | `http://localhost/*`, `http://127.0.0.1/*` | Settings → AI → Grant access, for a local Ollama / OpenAI-compatible server / backend | Calling your local model server |
 
-The `https://*/*` entry is **optional**: it lets Chrome prompt for a specific host you type in. Job Copilot always requests the single origin (e.g. `https://careers.example.com/*`), never the wildcard itself. Restricted job boards (LinkedIn, Indeed, Glassdoor, ZipRecruiter) are rejected when added as custom sites.
+The `https://*/*` entry is **optional**: it lets Chrome prompt for a specific host you type in. Formfolio always requests the single origin (e.g. `https://careers.example.com/*`), never the wildcard itself. Restricted job boards (LinkedIn, Indeed, Glassdoor, ZipRecruiter) are rejected when added as custom sites.
 
 ## Content Security Policy
 
@@ -58,7 +58,7 @@ The `https://*/*` entry is **optional**: it lets Chrome prompt for a specific ho
 script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'
 ```
 
-No remote code, no `eval` or `new Function` (the bundles are checked for both), and no inline scripts. Job descriptions are sanitized with DOMPurify (allowlist, no scripts, handlers, iframes, forms or styles) before they are displayed, and links are forced to `rel="noopener noreferrer"`.
+No remote code, no `eval` or `new Function`, and no inline scripts. `npm run zip` runs [`scripts/verify-package.mjs`](../extension/scripts/verify-package.mjs) on the built package and the ZIP, and fails on code built from strings (`eval`, `new Function`, an aliased `Function` constructor, string timers), code loaded from another site, any permission outside this page, install-time site access, content scripts, web-accessible resources, a relaxed policy, source maps or key files. The one match it notes rather than fails is zod's optional validator compiler, which is switched off: `src/lib/zod.ts` sets zod to `jitless`, so it never probes for or builds code from strings (an end-to-end test checks that no extension page triggers a policy violation). Job descriptions are sanitized with DOMPurify (allowlist, no scripts, handlers, iframes, forms or styles) before they are displayed, and links are forced to `rel="noopener noreferrer"`.
 
 ## Toolbar popup
 

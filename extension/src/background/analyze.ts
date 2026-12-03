@@ -9,7 +9,7 @@ import { DETECTOR_FILE } from './registration';
 export function friendlyInjectionError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
   if (/cannot access|permission|host/i.test(msg) && !/chrome:\/\//i.test(msg))
-    return 'Job Copilot doesn’t have access to this page. Click the Job Copilot toolbar icon while viewing the job (grants one-time access), or enable the site in Settings → Job sites.';
+    return 'Formfolio doesn’t have access to this page. Click the Formfolio toolbar icon while viewing the job (grants one-time access), or enable the site in Settings → Job sites.';
   if (/chrome:\/\/|chrome-extension:\/\/|extensions gallery|webstore/i.test(msg)) return 'Browser and extension pages can’t be analyzed.';
   if (/No tab with id|tab was closed/i.test(msg)) return 'That tab is no longer open.';
   if (/frame|error page/i.test(msg)) return 'This page can’t be analyzed (it may still be loading or be an error page).';

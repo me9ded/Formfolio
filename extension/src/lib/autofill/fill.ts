@@ -312,7 +312,7 @@ export async function fillStep(doc: Document, req: FillRequest, report: FillRepo
         continue;
       }
       if (hasValue(q)) {
-        // Filled by Job Copilot earlier, or edited by the user since: never touched again.
+        // Filled by Formfolio earlier, or edited by the user since: never touched again.
         if (ours.has(q.el)) continue;
         if (!req.overwrite) {
           if (!('missing' in r) && !report.kept.includes(q.label)) report.kept.push(q.label);

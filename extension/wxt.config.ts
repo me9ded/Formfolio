@@ -34,6 +34,8 @@ export default defineConfig({
   outDir: isE2E ? 'dist-e2e' : isLive ? 'dist-live' : 'dist',
   modules: ['@wxt-dev/module-react'],
   imports: false,
+  // The ZIP to upload: formfolio-<version>-chrome.zip. `npm run zip` verifies it after.
+  zip: { name: 'formfolio' },
   vite: () => ({
     plugins: [tailwindcss()],
     // Lets the extension tell a filler injected by this build from one left in a page by an earlier build.
@@ -41,9 +43,10 @@ export default defineConfig({
     build: { chunkSizeWarningLimit: 1500 },
   }),
   manifest: {
-    name: 'Job Copilot',
+    name: 'Formfolio',
+    // The store shows this as the summary: at most 132 characters (scripts/verify-package.mjs checks).
     description:
-      'Autofill job applications from your own résumé. Parsed and stored locally in your browser.',
+      'Fill job applications from your résumé, see how well you match each job and track your applications. Stored in your browser.',
     minimum_chrome_version: '116',
     // See docs/PERMISSIONS.md for the justification of every entry.
     permissions: [
@@ -85,7 +88,7 @@ export default defineConfig({
       'http://localhost/*',
       'http://127.0.0.1/*',
     ],
-    action: { default_title: 'Job Copilot' },
+    action: { default_title: 'Formfolio' },
     commands: {
       'autofill-page': {
         suggested_key: { default: 'Alt+Shift+J' },

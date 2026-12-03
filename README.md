@@ -1,11 +1,13 @@
-# Job Copilot
+# Formfolio
+
+*Formerly Job Copilot; the repository keeps the old name.*
 
 A personal, local-first job application assistant that lives entirely in Chrome (no website, no account). It keeps your whole career history as a **Career Profile** built from your résumé, fills job applications from it (including repeatable work-history sections and written questions, which it drafts from your own résumé lines and tailors to the job, for you to review), shows how well a job matches you, and tracks every application.
 
 - **Toolbar popup**: Autofill this application, this page's match score, profile completeness, recent applications.
 - **Side panel**: **Home · Job · Autofill · Profile · Tracker**, plus **Settings** (gear). **Expand** opens the full-page dashboard for Résumé Studio, interview prep, job feeds and advanced settings.
 
-Everything works without an AI subscription. AI is optional, per feature, and only runs when you press an AI button.
+Everything works without an AI subscription. AI is optional and off by default. Each feature uses it only if you set it up, and it runs only when you press an AI button, or during Autofill if you turned on **Fill written questions with AI**.
 
 ```
 job-copilot/
@@ -31,6 +33,18 @@ job-copilot/
 | **AI (optional)** | Local Ollama, a local OpenAI-compatible server, or your own backend (for hosted providers). Fenced untrusted input, schema validation, a factual guard that flags numbers and skills not in your profile, caching, daily / monthly limits, timeouts, retries and a usage log. |
 | **Data** | All data in `chrome.storage.local`, versioned schema with migrations, full backup export / import, delete-everything. |
 
+### Supported job sites
+
+Turn each one on in **Settings → Job sites** (or all at once with **Enable all supported sites**). Formfolio then reads job postings there and shows its on-page button on postings and application forms:
+
+Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Workday, iCIMS, Taleo, SuccessFactors, Jobvite, BambooHR, Recruitee and Teamtailor, plus any company careers site you add.
+
+Workday, Greenhouse, Lever, Ashby, SmartRecruiters and Workable have site-specific handling; the others are filled with the general form rules. On any other site, Autofill works on the page you're on after you click the toolbar icon there. Not every form can be filled completely: whatever is left is listed for you, with the reason.
+
+Job feeds read the public job-board APIs of Greenhouse, Lever, Ashby, Workable, SmartRecruiters and Recruitee.
+
+Formfolio stays off LinkedIn, Indeed, Glassdoor and ZipRecruiter, whose terms prohibit add-ons from reading or automating their pages. To check a job from one of them, paste its description into the side panel's **Job** tab.
+
 ## Quick start (extension)
 
 Requirements: Node.js 20+ and Chrome 116+.
@@ -46,7 +60,7 @@ Load it:
 1. Open `chrome://extensions`.
 2. Turn on **Developer mode** (top right).
 3. Click **Load unpacked** and choose `extension/dist/chrome-mv3`.
-4. Pin Job Copilot from the puzzle-piece menu.
+4. Pin Formfolio from the puzzle-piece menu.
 
 First run:
 
@@ -55,7 +69,7 @@ First run:
 3. On a job posting: toolbar icon → **Analyze job**, or the panel's **Job** tab, to see your match, reasons to apply and gaps. **Save job** adds it to the tracker.
 4. On the application: toolbar icon → **Autofill this application**. The panel's **Autofill** tab fills every step and lists **suggested answers** for written questions. Edit them, press **Use this answer**, then **Continue autofill**. Check the page, then press **Review & submit → Submit this application** (recorded as Applied automatically), or press the site's own **Submit** and then **I submitted it**. To work through several jobs, mark them *Ready to apply* and press **Start queue** in Tracker.
 
-Chrome only lets Job Copilot into a page after you open its popup on that page (or right-click → **Autofill with Job Copilot**, or `Alt+Shift+J`). If Autofill says it has no access, click the toolbar icon while on the application and press **Continue autofill**.
+Chrome only lets Formfolio into a page after you open its popup on that page (or right-click → **Autofill with Formfolio**, or `Alt+Shift+J`). If Autofill says it has no access, click the toolbar icon while on the application and press **Continue autofill**.
 
 Résumé Studio, interview prep, job feeds and advanced settings are in the full-page dashboard (**Expand** in the panel header).
 
@@ -92,7 +106,7 @@ cp .env.example .env    # set APP_TOKEN, AI_PROVIDER and keys
 .venv/bin/uvicorn --factory app.main:create_app --port 8787
 ```
 
-Then in the extension: **Settings → AI**, pick "Your Job Copilot backend" for a feature, enter the URL and `APP_TOKEN`, grant access and confirm the data-sharing checkbox.
+Then in the extension: **Settings → AI**, pick "Your Formfolio backend" for a feature, enter the URL and `APP_TOKEN`, grant access and confirm the data-sharing checkbox.
 
 ## Documentation
 
@@ -104,4 +118,4 @@ Then in the extension: **Settings → AI**, pick "Your Job Copilot backend" for 
 
 ## Costs
 
-The extension, matching, tailoring, templates, job feeds and tracker cost nothing to run. Costs only arise if you choose them: a hosted model provider billed by that provider, and hosting for the optional backend. Job Copilot does not state any provider's prices. Enter the current prices from your provider's pricing page in **Settings → AI** to get cost estimates.
+The extension, matching, tailoring, templates, job feeds and tracker cost nothing to run. Costs only arise if you choose them: a hosted model provider billed by that provider, and hosting for the optional backend. Formfolio does not state any provider's prices. Enter the current prices from your provider's pricing page in **Settings → AI** to get cost estimates.
