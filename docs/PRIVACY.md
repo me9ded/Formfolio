@@ -1,5 +1,7 @@
 # Privacy
 
+_Last updated: 2026-12-02. This is the privacy policy for the Job Copilot Chrome extension._
+
 Job Copilot has no account, no analytics, no telemetry and no Job Copilot server. Unless you run the optional backend yourself, nothing you enter is sent anywhere except the services listed below, and only when you trigger them.
 
 ## What is stored, and where
@@ -34,8 +36,9 @@ Only when you press **Autofill** (side panel or on-page button), choose **Autofi
 
 - Your profile details (name, email, phone, location, links, current title and company, education), the résumé file you chose and any cover letter saved for that job are put into matching **empty** fields.
 - Written questions ("Tell us about…", "Why do you want…") get a **suggested answer** in the side panel, built from your own résumé lines. It is put into the page only when you press **Use this answer**, after you've read and edited it. Drafts never claim a skill your profile doesn't list, and parts only you can write must be replaced first.
+- If you turn on **Fill written questions with AI** (off by default), experience and open questions are answered by the AI provider you configured, from your profile, and marked *written by AI* in the panel. Eligibility, sponsorship, pay, availability, demographic, consent and signature questions are never sent to AI or answered by it.
 - Screening questions (work authorization, sponsorship, salary, start date, how you heard, EEO / demographic questions…) are answered **only** with answers you saved in Settings → Applications or in the side panel. Nothing is guessed; unanswered questions are listed for you. "I agree / I certify" boxes are ticked only if you turned that on.
-- It presses the page's own buttons the way you would: **Apply** to open the form, **Next / Continue** between steps, and options in pickers. It never presses the final **Submit**: you check the page and press it yourself.
+- It presses the page's own buttons the way you would: **Apply** to open the form, **Next / Continue** between steps, and options in pickers. It never presses the final **Submit** on its own. You either press it on the page yourself, or press **Review & submit → Submit this application** in the side panel, which presses it once, for that one application, after checking that nothing required is empty and no CAPTCHA is shown. The application queue opens and fills jobs one after another but never submits; each one waits for you.
 - It stops at CAPTCHAs and sign-in pages, and never fills passwords, ID or Social Security / Insurance numbers, dates of birth or payment details.
 - The values stay in the extension's isolated content-script world until they are put into the form. Once there they belong to that page, as if you had typed them, and the site may read them before you submit.
 - Autofill is refused on LinkedIn, Indeed, Glassdoor and ZipRecruiter.
@@ -44,8 +47,8 @@ Only when you press **Autofill** (side panel or on-page button), choose **Autofi
 
 | Data | Destination | When |
 |---|---|---|
-| A company identifier (e.g. `acme`) | `boards-api.greenhouse.io`, `api.lever.co`, `api.ashbyhq.com` | When you add a job feed and when it refreshes (manually, or on the schedule you enabled). No profile data is sent. |
-| Job text + relevant profile text | The AI provider **you** configured for that feature | Only when you press an AI button (e.g. "Draft with AI", or "Improve with AI" on a suggested answer, which also sends that question and draft). Off by default for every feature. |
+| A company identifier (e.g. `acme`) | `boards-api.greenhouse.io`, `api.lever.co`, `api.ashbyhq.com`, `apply.workable.com`, `api.smartrecruiters.com`, `<company>.recruitee.com` | When you add a job feed and when it refreshes (manually, or on the schedule you enabled). No profile data is sent, and no cookies. |
+| Job text + relevant profile text | The AI provider **you** configured for that feature | Only when you press an AI button (e.g. "Draft with AI", or "Improve with AI" on a suggested answer, which also sends that question and draft), or during Autofill if you turned on **Fill written questions with AI** (the question text and relevant profile text). Off by default for every feature. |
 | Full backup (profile, résumés, jobs, applications, settings, **without** the backend token) | Your own backend | Only when you press **Upload backup**. |
 
 For AI:
