@@ -93,7 +93,9 @@ npx playwright install chromium   # once
 npm run e2e            # builds an E2E variant and drives the real extension in Chromium
 ```
 
-The E2E suite also exercises the real backend if `backend/.venv` exists (see below). `SCREENSHOTS=/some/dir npx playwright test` captures screenshots of the popup, each panel tab and the dashboard.
+The E2E suite also exercises the real backend if `backend/.venv` exists (see below), or the virtualenv named by `BACKEND_VENV`. `SCREENSHOTS=/some/dir npx playwright test` captures screenshots of the popup, each panel tab and the dashboard.
+
+GitHub Actions ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) runs all of this on every pull request and every push to `main`: typecheck, unit tests, the E2E suite against the real backend, `npm run zip` with its package checks, and the backend's own tests. Each run keeps the store ZIP as a downloadable artifact.
 
 ## Optional backend
 
