@@ -140,12 +140,47 @@ export function sectionOf(el: Element, own = ''): string {
 
 /** The label as shown (a trailing "*" is kept so `isRequired` can see it). */
 export function visibleLabel(el: HTMLElement, fallback: string): string {
-  const collapse = (t: string) => t.replace(/\s+/g, ' ').trim();
+  // "✱" and "＊" are required markers some boards (Lever) use instead of "*".
+  const collapse = (t: string) => t.replace(/[✱＊]/g, '*').replace(/\s+/g, ' ').trim();
   const labels = (el as HTMLInputElement).labels;
-  const fromLabel = labels?.[0] ? collapse(textOf(labels[0])) : '';
+  const fromLabel = labels?.[0] ? collapse(shownText(labels[0])) : '';
   const ids = (el.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
   const fromIds = ids.length ? collapse(ids.map((id) => textOf(byId(el, id))).join(' ')) : '';
-  return fromLabel || fromIds || el.getAttribute('aria-label') || el.getAttribute('placeholder') || fallback;
+  return fromLabel || fromIds || el.getAttribute('aria-label') || questionText(el, collapse) || el.getAttribute('placeholder') || fallback;
+}
+
+/**
+ * Label text people can see: hidden helper messages inside a label (Lever's
+ * "No location found", screen-reader-only hints stay) are left out. Without
+ * layout (tests) it is the same as textOf.
+ */
+function shownText(el: Element): string {
+  const view = el.ownerDocument.defaultView;
+  const clone = el.cloneNode(true) as Element;
+  const live = Array.from(el.querySelectorAll('*'));
+  const copies = Array.from(clone.querySelectorAll('*'));
+  live.forEach((n, i) => {
+    const hidden = (n as HTMLElement).hidden || n.getAttribute('aria-hidden') === 'true' || (view ? view.getComputedStyle(n).display === 'none' : false);
+    if (hidden) copies[i]?.remove();
+  });
+  return textOf(clone);
+}
+
+const CONTROL_SEL = 'input:not([type=hidden]), select, textarea, [contenteditable=true], [role=combobox], [role=textbox]';
+
+/**
+ * The question written next to a field with no label of its own, as on
+ * Lever's custom questions (`<div class=application-label>` beside the
+ * textarea): the text of the smallest ancestor that holds only this field.
+ */
+function questionText(el: HTMLElement, collapse: (t: string) => string): string {
+  let anc = el.parentElement;
+  for (let depth = 0; anc && depth < 4; depth++, anc = anc.parentElement) {
+    if (anc.querySelectorAll(CONTROL_SEL).length > 1 || anc.tagName === 'FORM' || anc === el.ownerDocument.body) return '';
+    const t = collapse(shownText(anc));
+    if (t) return t.length <= 300 ? t : '';
+  }
+  return '';
 }
 
 const REQUIRED_TEXT = /\*\s*$|\(required\)\s*$|\brequired\s*$/i;

@@ -4,6 +4,24 @@ import tailwindcss from '@tailwindcss/vite';
 // E2E builds pre-grant the loopback origin so Playwright can exercise the
 // content script against a local fixture server without a permission prompt.
 const isE2E = process.env.E2E === '1';
+// Live smoke builds (tests/live, run by hand, never shipped) pre-grant the supported job sites
+// so Playwright can drive real application forms without a permission prompt.
+const isLive = process.env.LIVE === '1';
+const LIVE_HOSTS = [
+  'https://boards.greenhouse.io/*',
+  'https://job-boards.greenhouse.io/*',
+  'https://jobs.lever.co/*',
+  'https://jobs.ashbyhq.com/*',
+  'https://apply.workable.com/*',
+  'https://jobs.smartrecruiters.com/*',
+  'https://*.myworkdayjobs.com/*',
+  'https://*.icims.com/*',
+  'https://*.taleo.net/*',
+  'https://*.successfactors.com/*',
+  'https://*.successfactors.eu/*',
+  'https://jobs.jobvite.com/*',
+  'https://*.bamboohr.com/*',
+];
 
 // One id for the whole build. WXT runs a separate Vite build per entrypoint group (the
 // injected filler is built apart from the side panel), so it must not be computed per build.
@@ -11,7 +29,7 @@ const BUILD_ID = Date.now().toString(36);
 
 export default defineConfig({
   srcDir: 'src',
-  outDir: isE2E ? 'dist-e2e' : 'dist',
+  outDir: isE2E ? 'dist-e2e' : isLive ? 'dist-live' : 'dist',
   modules: ['@wxt-dev/module-react'],
   imports: false,
   vite: () => ({
@@ -36,7 +54,7 @@ export default defineConfig({
       'contextMenus',
     ],
     optional_permissions: ['notifications'],
-    host_permissions: isE2E ? ['http://127.0.0.1/*'] : [],
+    host_permissions: isE2E ? ['http://127.0.0.1/*'] : isLive ? LIVE_HOSTS : [],
     optional_host_permissions: [
       // Public ATS job pages (content script, only after the user enables a site)
       'https://boards.greenhouse.io/*',

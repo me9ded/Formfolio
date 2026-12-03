@@ -7,7 +7,7 @@ import { letterPdf, resumePdf, safeFilename } from '../resume/export';
 import { getResumeFile } from '../storage/repo';
 import { AUTOFILL_KEYS, type AutofillKey, type AutofillSettings, type CoverLetter, type JobRecord, type Profile, type ResumeContent, type ResumeVersion } from '../types';
 import { bytesToBase64 } from '../util';
-import { ATS_HOST_RE } from './engine/steps';
+import { ATS_HOST_RE, CHAT_FRAME_RE } from './engine/steps';
 import { emptyReport, mergeInto, type AnswerBank, type AnswerOutcome, type FillData, type FillFile, type FillHistory, type FillLists, type FillReport, type FillRequest, type FrameNote, type StepOptions } from './fill';
 import { runSteps, type AdvanceOutcome, type StepDriver, type StepFacts, type StepResult } from './progress';
 import { FILLER_VERSION } from './version';
@@ -264,7 +264,7 @@ function inaccessibleFrames(top: FrameProbe | undefined, reached: FrameProbe[]):
   const out: FrameNote[] = [];
   for (const f of top.iframes) {
     const origin = originOf(f.src);
-    if (!origin || origins.has(origin) || NOT_A_FORM_FRAME.test(f.src) || f.width * f.height < 200 * 120) continue;
+    if (!origin || origins.has(origin) || NOT_A_FORM_FRAME.test(f.src) || CHAT_FRAME_RE.test(f.src) || f.width * f.height < 200 * 120) continue;
     if (!out.some((o) => originOf(o.url) === origin)) out.push({ host: new URL(f.src).hostname, url: f.src });
   }
   return out;

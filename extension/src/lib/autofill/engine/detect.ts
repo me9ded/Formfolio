@@ -10,7 +10,7 @@ import { normalize, textOf } from './text';
  * a page that has only those counts as having no form.
  */
 
-const NOISE_ID_RE = /cookie|consent[-_]?banner|onetrust|gdpr|truste|osano|cookiebot|\bcc[-_]banner|intercom|drift|zendesk|hubspot-messages|livechat|crisp|chat[-_]?widget|tawk|olark|freshchat|launcher|newsletter|subscribe/i;
+const NOISE_ID_RE = /cookie|consent[-_]?banner|onetrust|gdpr|truste|osano|cookiebot|\bcc[-_]banner|intercom|drift|zendesk|hubspot-messages|livechat|crisp|chat[-_]?widget|tawk|olark|freshchat|launcher|newsletter|subscribe|chat-?bot|paradox|winston|olivia|conversational|messenger/i;
 const NOISE_TEXT_RE = /newsletter|subscribe|sign up for (our|job)|job alerts?|talent (community|network)|get (job )?alerts|search jobs|keyword search|log ?in|sign ?in|forgot (your )?password|cookie/;
 const APPLICATION_RE = /apply|application|candidate|applicant|résumé|resume|\bcv\b|cover letter|work experience|employment history/;
 
@@ -83,7 +83,15 @@ export function detectScope(doc: Document): FormScope {
 
 /** The page's application questions: discovery minus everything outside the application. */
 export function scopedQuestions(doc: Document, scope = detectScope(doc)): Question[] {
-  return findQuestions(doc).filter((q) => !scope.skip(q.el));
+  return findQuestions(doc).filter((q) => !scope.skip(q.el) && !isChatInput(q));
+}
+
+/** A recruiting chatbot's message box ("Write a reply…"): not an application question. */
+const CHAT_INPUT_RE = /^(write|type|send|enter) (a |your )?(reply|message|response here)|^(ask|chat) (me|us|a question)|^message\b/;
+function isChatInput(q: Question): boolean {
+  if (q.kind !== 'text' && q.kind !== 'textarea' && q.kind !== 'editable') return false;
+  const hint = normalize(q.el.getAttribute('placeholder') ?? q.el.getAttribute('aria-label') ?? '');
+  return CHAT_INPUT_RE.test(hint) && !q.el.closest('form[action], [role=form]');
 }
 
 /**
