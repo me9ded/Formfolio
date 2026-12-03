@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser';
 import { useMemo, useState } from 'react';
 import { jobFreshness } from '../../lib/jobs';
 import { send, type DiscoveryRunSummary } from '../../lib/messages';
-import { SOURCE_ADAPTERS } from '../../lib/discovery/sources';
+import { boardToken, SOURCE_ADAPTERS } from '../../lib/discovery/sources';
 import { jobsToCsv } from '../../lib/export';
 import { downloadBlob } from '../../lib/resume/export';
 import { setJobDismissed, setJobSaved, updateSettings } from '../../lib/storage/repo';
@@ -320,7 +320,7 @@ function SourcesCard({ settings, onRun, busy }: { settings: Settings; onRun: (id
 
   const add = async () => {
     setError(null);
-    const t = token.trim().replace(/^https?:\/\/[^/]+\//, '').split(/[/?#]/)[0] ?? '';
+    const t = boardToken(kind, token);
     const parsed = DiscoverySource.safeParse({ id: `${kind}:${t.toLowerCase()}:${uid()}`, kind, token: t, label: label.trim(), titleFilter: filter.trim(), enabled: true });
     if (!parsed.success) return setError('Enter the board name from the URL (letters, numbers, dashes).');
     if (d.sources.some((s) => s.kind === kind && s.token.toLowerCase() === t.toLowerCase())) return setError('That board is already added.');
@@ -334,7 +334,7 @@ function SourcesCard({ settings, onRun, busy }: { settings: Settings; onRun: (id
   };
 
   return (
-    <Card className="mb-3" title="Sources" subtitle="Public job-board APIs published by Greenhouse, Lever and Ashby. Only boards you add are fetched.">
+    <Card className="mb-3" title="Sources" subtitle="Public job-board APIs published by Greenhouse, Lever, Ashby, Workable, SmartRecruiters and Recruitee. Only boards you add are fetched.">
       {d.sources.length > 0 && (
         <ul className="mb-3">
           {d.sources.map((s) => (
@@ -355,6 +355,9 @@ function SourcesCard({ settings, onRun, busy }: { settings: Settings; onRun: (id
               <option value="greenhouse">Greenhouse</option>
               <option value="lever">Lever</option>
               <option value="ashby">Ashby</option>
+              <option value="workable">Workable</option>
+              <option value="smartrecruiters">SmartRecruiters</option>
+              <option value="recruitee">Recruitee</option>
             </Select>
           )}
         </Field>

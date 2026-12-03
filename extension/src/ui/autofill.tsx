@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { aiFillQuestions, applyAiFill, nothingRequiredLeft } from '../lib/autofill/aiFill';
 import { mergeInto } from '../lib/autofill/engine/report';
+import { tailoredForJob } from '../lib/resume/perJob';
 import type { FailedField, FillReport, FillRequest, Unanswered } from '../lib/autofill/fill';
 import { answerInTab, autofillTab, buildAnswers, fillHistory, fillLists, fillValues, inferredKeys, jobForUrl, NoAccessError, profileFillValues, resolveResume, resumeChoices, revealInTab, type ResumeChoice } from '../lib/autofill/run';
 import { findDuplicate } from '../lib/jobs';
@@ -152,8 +153,15 @@ export function useAutofill(tabId: number | null | undefined, opts: { jobId?: st
     if (!profile || !settings || !resumes || !jobs) throw new Error('Still loading, try again in a moment.');
     if (profileIsEmpty(profile)) throw new Error('Upload your résumé first (below).');
     const s = settings.autofill;
-    const choice = attach ?? s.attach;
+    let choice = attach ?? s.attach;
     const job = await findJob();
+    // A version tailored to this job replaces the default résumé, never one the user picked.
+    let tailored: FillReport['tailored'];
+    if (s.tailorPerJob && choice === 'auto' && job) {
+      const t = await tailoredForJob(job, profile, resumes);
+      choice = t.version.id;
+      tailored = { versionId: t.version.id, name: t.version.name, created: t.created };
+    }
     const [resume, answers] = await Promise.all([resolveResume(choice, profile, resumes), buildAnswers(s, job ? letters?.[job.id] : undefined, profile.basics.name)]);
     const req: FillRequest = {
       data: fillValues(profile, s),
@@ -182,6 +190,7 @@ export function useAutofill(tabId: number | null | undefined, opts: { jobId?: st
     // The form moved to a page Job Copilot may not open yet: the popup there offers "Continue autofill".
     if (r.stop === 'needs_access') await browser.storage.session.set({ [SESSION_KEYS.autofillNeedsAccess]: { tabId: endTab, at: Date.now() } });
     else await browser.storage.session.remove(SESSION_KEYS.autofillNeedsAccess);
+    if (tailored && r.resume?.status === 'attached') r = { ...r, tailored };
     const stored = { ...r, jobId: job?.id ?? report?.jobId };
     await saveReport(endTab, stored);
     if (endTab !== id) await saveReport(id, stored);
@@ -318,6 +327,11 @@ export function FillResult({ report, attach }: { report: FillReport; attach: str
       {aiWritten.length > 0 && (
         <p className="text-warn">
           Written by AI from your profile, read these on the page before you submit: {aiWritten.map((f) => `“${f.label}”`).join(', ')}.
+        </p>
+      )}
+      {report.tailored && (
+        <p className="text-muted">
+          Attached a résumé tailored to this job (“{report.tailored.name}”){report.tailored.created ? ', saved in Résumé Studio where you can edit it' : ''}.
         </p>
       )}
       {report.ai?.error && <p className="text-warn">AI answers stopped: {report.ai.error}</p>}

@@ -37,6 +37,22 @@ This is intentional. Those sites' terms prohibit automated extraction by add-ons
 - **Résumé not attached**: the report says why. The field already had a file (kept unless overwriting is allowed), the field's accepted types don't include your file's type, the page rejected the file (its message is shown), there was no upload field, or attaching is turned off. Choose another file under **Résumé to attach**, or attach it on the page yourself. Uploading a résumé to Job Copilot doesn't attach it anywhere by itself.
 - **Some sites ignore the clicks**: a few sites only accept "trusted" input from a real mouse or keyboard. On those, finish the remaining steps yourself.
 
+### How Autofill did on live sites
+Round 1 of live testing (December 2026, `npm run live`, fictional applicant, nothing submitted):
+
+| Site | Result |
+|---|---|
+| Greenhouse | Contact details and LinkedIn filled; stops for your screening answers. The phone country picker may need picking by hand. |
+| Lever | Contact details, company, LinkedIn and university filled; stops for your screening answers. Pick **Current location** from its list by hand. |
+| Ashby | Name, email, phone and LinkedIn filled; stops for your screening answers. |
+| Workable | Contact details filled; stops for salary and cover letter. |
+| SmartRecruiters | Name, email, phone and LinkedIn filled. Pick the phone country code and city by hand. After several quick visits the site shows a "Verification Required" slider: Autofill stops there for you. |
+| Workday | Opens Apply → Apply Manually and stops at **Create Account / Sign In**: sign in, then press Continue autofill. |
+| Jobvite | Not verified yet. |
+| iCIMS, Taleo, SuccessFactors, BambooHR | Not verified yet. |
+
+Captchas that only check you when you submit (reCAPTCHA's corner badge, invisible hCaptcha) no longer stop Autofill. Recruiting chatbots on the page (SmartRecruiters' Winston, Paradox's Olivia) are ignored.
+
 ### Résumé title / company came out swapped or empty
 Two-line headers (e.g. "Title ⇥ Dates" over "Company ⇥ City, ST") are supported for PDF and DOCX. If a role is still wrong, press the pencil next to it in the side panel's **Profile** tab and fix it. Your edits are kept.
 

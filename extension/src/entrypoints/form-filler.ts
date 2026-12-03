@@ -2,7 +2,7 @@ import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script';
 import { detectScope, scopedQuestions } from '../lib/autofill/engine/detect';
 import { isTopFrame, isVisible } from '../lib/autofill/engine/dom';
 import { buttonText, errorsOnPage, findNext, findOpenForm, mayOpenForm, stepSignature } from '../lib/autofill/engine/steps';
-import { answerQuestionDetailed, fillOnce, leavingHref, press, revealQuestion, type AnswerOutcome, type FillRequest, type StepOptions } from '../lib/autofill/fill';
+import { answerQuestionDetailed, fillOnce, leavingHref, press, pressSubmit, revealQuestion, submitProbe, submitState, type AnswerOutcome, type FillRequest, type StepOptions, type SubmitProbe, type SubmitState } from '../lib/autofill/fill';
 import type { StepResult } from '../lib/autofill/progress';
 import { FILLER_VERSION } from '../lib/autofill/version';
 import { restrictedSiteLabel } from '../lib/extraction/sites';
@@ -13,8 +13,9 @@ import { restrictedSiteLabel } from '../lib/extraction/sites';
  * functions in each frame; the page can't see the values or call them
  * (isolated world). One step is filled per call, and Next / Apply are
  * pressed just after a call returns, so a page that reloads can't lose the
- * report of the step that was filled. There is no submit function: the final
- * submit is always the user's own click.
+ * report of the step that was filled. `submit` is called only when the user
+ * presses "Submit this application" in the side panel for this application,
+ * and it re-checks that every required field is answered first.
  */
 
 export interface FrameProbe {
@@ -50,6 +51,9 @@ export interface FillerApi {
   answer(idOrLabel: string, value: string): Promise<AnswerOutcome>;
   reveal(idOrLabel: string): boolean;
   toast(text: string): void;
+  submitProbe(): SubmitProbe;
+  submit(): { pressed: string | null; reason?: string };
+  submitState(): SubmitState;
 }
 
 type G = typeof globalThis & { __jobCopilotFiller?: FillerApi };
@@ -117,6 +121,17 @@ export default defineUnlistedScript(() => {
     },
     reveal(idOrLabel) {
       return revealQuestion(document, idOrLabel);
+    },
+    submitProbe() {
+      if (restrictedSiteLabel(location.href)) return { submit: null, ready: false, captcha: false, missing: 0, invalid: [] };
+      return submitProbe(document);
+    },
+    submit() {
+      if (restrictedSiteLabel(location.href)) return { pressed: null, reason: 'Autofill is off on this site.' };
+      return pressSubmit(document);
+    },
+    submitState() {
+      return submitState(document);
     },
     toast(text) {
       if (!isTopFrame(document)) return;

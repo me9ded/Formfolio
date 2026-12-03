@@ -1,0 +1,7 @@
+[
+  { "site": "greenhouse", "board": { "kind": "greenhouse", "token": "COMPANY" } },
+  { "site": "lever", "board": { "kind": "lever", "token": "COMPANY" } },
+  { "site": "ashby", "board": { "kind": "ashby", "token": "COMPANY" } },
+  { "site": "workday", "url": "https://COMPANY.wd5.myworkdayjobs.com/en-US/careers/job/LOCATION/TITLE_ID" },
+  { "site": "icims", "url": "https://careers-COMPANY.icims.com/jobs/1234/title/job" }
+]

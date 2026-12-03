@@ -301,7 +301,7 @@ test('goes through a multi-step application from the job page and stops before t
   await expect(job.locator('#prev')).toHaveValue('No');
   await panel.getByRole('button', AUTOFILL_BUTTON).click();
   await expect(panel.getByRole('status')).toContainText(/press “submit application” yourself/i, { timeout: 10_000 });
-  // Autofill never submits: the user presses the page's own button.
+  // Autofill doesn't submit by itself: here the user presses the page's own button.
   expect(await job.evaluate(() => (window as unknown as { submitted: unknown }).submitted)).toBeNull();
   await job.getByRole('button', { name: /submit application/i }).click();
 
@@ -390,7 +390,7 @@ test('saves the detected job from the on-page button and tracks it in the dashbo
   await expect(status).toHaveValue('saved');
   await status.selectOption('applied');
   const confirm = ui.getByRole('dialog');
-  await expect(confirm).toContainText('never submits applications');
+  await expect(confirm).toContainText('only when you press Submit');
   // Cancelling leaves the status untouched.
   await confirm.getByRole('button', { name: 'Not yet' }).click();
   await expect(status).toHaveValue('saved');

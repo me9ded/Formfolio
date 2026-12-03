@@ -142,10 +142,22 @@ const MIN_EVIDENCE = 0.5;
 const SKILL_Q_RE = /^(?:do|have) you (?:have )?(?:any )?(?:hands on |professional |prior |previous |working |practical |direct )?(?:experience|knowledge|familiarity|proficiency) (?:with|in|using|of) ([a-z0-9+#. ]{1,40})$/;
 const LANGUAGE_Q_RE = /^(?:do|can) you (?:speak|read and write|communicate in)(?: fluently in)? ([a-z]+)(?: fluently| proficiently)?$/;
 
+/** A question answered yes or no, whatever nouns it mentions. */
+const YES_NO_QUESTION_RE = /^(are|is|do|does|did|have|has|had|will|would|can|could|were|was|should) (you|your|there|any)\b/;
+
+/** True when an `accept` list names only video / audio / image types, so documents can't go there. */
+export function mediaOnly(accept: string | null | undefined): boolean {
+  const types = (accept ?? '').toLowerCase().split(',').map((t) => t.trim()).filter(Boolean);
+  const MEDIA_EXT = /^\.(mp4|m4v|mov|avi|webm|mkv|mp3|wav|m4a|ogg|png|jpe?g|gif|webp|heic|svg)$/;
+  return types.length > 0 && types.every((t) => /^(video|audio|image)\//.test(t) || MEDIA_EXT.test(t));
+}
+
 export function classifyQuestion(q: Pick<Question, 'kind' | 'dw' | 'ds' | 'el' | 'label' | 'section'>): Classification {
   const dw = q.dw.length ? q.dw : q.ds.map((text) => ({ text, w: 1 }));
   if (evidence(dw, NEVER_RE) >= MIN_EVIDENCE) return { type: 'never' };
   if (q.kind === 'file') {
+    // An upload that only takes video, audio or images (a video intro, a photo) is never the résumé.
+    if (mediaOnly((q.el as HTMLInputElement).accept)) return { type: 'file', doc: 'other' };
     if (evidence(dw, COVER_RE) >= 0.3) return { type: 'file', doc: 'cover' };
     if (evidence(dw, RESUME_RE) >= 0.3 && !(evidence(dw, OTHER_DOC_RE) > evidence(dw, RESUME_RE))) return { type: 'file', doc: 'resume' };
     return { type: 'file', doc: 'other' };
@@ -170,7 +182,8 @@ export function classifyQuestion(q: Pick<Question, 'kind' | 'dw' | 'ds' | 'el' |
   const type = (el as HTMLInputElement).type?.toLowerCase();
   if (!key && type === 'email') key = { key: 'email', w: 1 };
   if (!key && type === 'tel' && evidence(dw, COUNTRY_CODE_RE) < MIN_EVIDENCE) key = { key: 'phone', w: 1 };
-  if (!key) {
+  // "Are you subject to agreements with your current employer?" mentions the employer but asks yes or no.
+  if (!key && !YES_NO_QUESTION_RE.test(normalize(q.label))) {
     for (const r of PROFILE_RULES) {
       const w = evidence(dw, r.re, r.not);
       if (w >= MIN_EVIDENCE && (!key || w > key.w)) key = { key: r.key, w };

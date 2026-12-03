@@ -7,3 +7,5 @@ playwright-report/
 *.log
 dist/
 dist-e2e/
+dist-live/
+tests/live/urls.json

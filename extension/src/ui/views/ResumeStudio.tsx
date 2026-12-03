@@ -3,6 +3,7 @@ import { AiError } from '../../lib/ai/client';
 import { aiCoverLetter, aiRewriteBullets, type CheckedRewrite } from '../../lib/ai/features';
 import type { ClaimCheck } from '../../lib/ai/guard';
 import { draftCoverLetter } from '../../lib/resume/cover-letter';
+import { profileContent } from '../../lib/resume/perJob';
 import { diffLines } from '../../lib/resume/diff';
 import { docxBlob, downloadBlob, letterDocx, letterPdf, resumeDocx, resumePdf, resumeToText, safeFilename } from '../../lib/resume/export';
 import { DEFAULT_TAILOR_OPTIONS, lintBullet, suggestSummary, tailorResume, type TailorOptions } from '../../lib/resume/tailor';
@@ -77,11 +78,6 @@ export function useSelectedJob(): [JobRecord | undefined, (id: string) => void] 
     if (nav.jobId) setId(nav.jobId);
   }, [nav.jobId]);
   return [jobs?.find((j) => j.id === id), setId];
-}
-
-function profileContent(p: Profile): ResumeContent {
-  const { version: _v, updatedAt: _u, preferences: _p, ...content } = p;
-  return content;
 }
 
 function ClaimWarning({ check }: { check: ClaimCheck }) {

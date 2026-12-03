@@ -37,6 +37,8 @@ export const SUPPORTED_SITES: SupportedSite[] = [
   },
   { id: 'jobvite', label: 'Jobvite', origins: ['https://jobs.jobvite.com/*'], example: 'jobs.jobvite.com/company/job/oABC123' },
   { id: 'bamboohr', label: 'BambooHR', origins: ['https://*.bamboohr.com/*'], example: 'company.bamboohr.com/careers/123' },
+  { id: 'recruitee', label: 'Recruitee', origins: ['https://*.recruitee.com/*'], example: 'company.recruitee.com/o/job-title' },
+  { id: 'teamtailor', label: 'Teamtailor', origins: ['https://*.teamtailor.com/*'], example: 'company.teamtailor.com/jobs/123-job-title' },
 ];
 
 /** Every origin of every supported site, for the one-click "enable all" permission request. */

@@ -5,10 +5,12 @@ Ideas, roughly in priority order. Nothing here is implemented yet.
 Recently done: Workday detection and repeatable work-history filling, the side panel's Career Profile / Job / Autofill / Tracker tabs, and suggested written answers.
 
 ## Near term
-- **Live verification on real ATS forms** (Workday, Greenhouse, Lever, SmartRecruiters, Ashby): today they are covered by fixtures that copy their structure, not by live sites.
+- **Live verification, round 2** (`npm run live`, see `extension/tests/live/README.md`). Round 1 (December 2026) covered Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Jobvite and Workday. Still open:
+  - iCIMS, Taleo, SuccessFactors and BambooHR: no stable public posting was found to test against.
+  - Pickers that didn't keep a value: Greenhouse's phone country, Lever's current location, SmartRecruiters' phone country code and city.
+  - Jobvite's apply page loads no form while its reCAPTCHA call is blocked by the harness guard.
 - **Education entries on more layouts**, and certifications / languages sections.
-- **More ATS adapters**: iCIMS, Teamtailor, Recruitee, Personio. Only public job pages, and only where the terms allow it.
-- **Workable and SmartRecruiters job feeds** via their public APIs (verify the current terms and limits first).
+- **More ATS adapters**: Personio. Only public job pages, and only where the terms allow it.
 - **Taxonomy editor**: let users add aliases and families (e.g. a niche framework) without code changes.
 - **Profile from multiple résumés**: merge with conflict review.
 - **Calendar export (.ics)** for follow-ups and interviews.
@@ -30,7 +32,7 @@ Recently done: Workday detection and repeatable work-history filling, the side p
 
 ## Explicitly out of scope
 - Automating LinkedIn Easy Apply or Indeed Apply (their terms forbid it).
-- Submitting applications without a per-application confirmation, bulk / unattended applying, or auto-messaging recruiters.
+- Submitting applications without a per-application confirmation (the queue fills; you press Submit for each), bulk / unattended applying, or auto-messaging recruiters.
 - Solving CAPTCHAs, signing in for the user, or simulating "trusted" input to get around sites that reject automated clicks.
 - Scraping sites whose terms prohibit it, or bypassing logins, CAPTCHAs or rate limits.
 - Inventing or "enhancing" résumé facts.

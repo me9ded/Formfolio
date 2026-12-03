@@ -112,6 +112,8 @@ export interface FillReport {
   newTab?: { tabId: number; accessible: boolean };
   /** The tab the run ended in. */
   tabId?: number;
+  /** The résumé version tailored to this job that was attached (made on this run, or reused). */
+  tailored?: { versionId: string; name: string; created: boolean };
   /** Written questions the AI was asked about but whose answer wasn't used, and why; and a provider failure. */
   ai?: { left: Array<{ label: string; why: string }>; error?: string };
 }

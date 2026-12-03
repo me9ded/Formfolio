@@ -22,6 +22,12 @@ export function SettingsTab() {
           <Checkbox label="Go through every step" hint="Press Next / Continue and keep filling until the final Submit, which is always left to you." checked={s.advance} onChange={(advance) => set({ advance })} />
           <Checkbox label="Replace what’s already typed" hint="Off: fields that already have a value are kept." checked={s.overwrite} onChange={(overwrite) => set({ overwrite })} />
           <Checkbox
+            label="Attach a résumé tailored to each job"
+            hint="When a job is known and the résumé choice is Automatic, Autofill makes a version for that job once (your own content, reordered and trimmed, nothing added) and attaches it as a PDF instead of your uploaded file. Edit it in Résumé Studio."
+            checked={s.tailorPerJob}
+            onChange={(tailorPerJob) => set({ tailorPerJob })}
+          />
+          <Checkbox
             label="Start automatically when an application opens"
             hint="On enabled job sites, filling starts by itself while this side panel is open (once per tab). Otherwise press Autofill on the page."
             checked={s.autoStart}

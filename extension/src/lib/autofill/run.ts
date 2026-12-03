@@ -7,8 +7,8 @@ import { letterPdf, resumePdf, safeFilename } from '../resume/export';
 import { getResumeFile } from '../storage/repo';
 import { AUTOFILL_KEYS, type AutofillKey, type AutofillSettings, type CoverLetter, type JobRecord, type Profile, type ResumeContent, type ResumeVersion } from '../types';
 import { bytesToBase64 } from '../util';
-import { ATS_HOST_RE } from './engine/steps';
-import { emptyReport, mergeInto, type AnswerBank, type AnswerOutcome, type FillData, type FillFile, type FillHistory, type FillLists, type FillReport, type FillRequest, type FrameNote, type StepOptions } from './fill';
+import { ATS_HOST_RE, CHAT_FRAME_RE } from './engine/steps';
+import { emptyReport, mergeInto, type AnswerBank, type AnswerOutcome, type FillData, type FillFile, type FillHistory, type FillLists, type FillReport, type FillRequest, type FrameNote, type StepOptions, type SubmitProbe, type SubmitState } from './fill';
 import { runSteps, type AdvanceOutcome, type StepDriver, type StepFacts, type StepResult } from './progress';
 import { FILLER_VERSION } from './version';
 
@@ -174,7 +174,7 @@ export class NoAccessError extends AutofillError {
  * ------------------------------------------------------------------------- */
 
 type Api = { __jobCopilotFiller?: FillerApi };
-type Method = 'probe' | 'fillStep' | 'advance' | 'state' | 'answer' | 'reveal' | 'toast';
+type Method = 'probe' | 'fillStep' | 'advance' | 'state' | 'answer' | 'reveal' | 'toast' | 'submitProbe' | 'submit' | 'submitState';
 
 interface FrameResult<T> {
   frameId: number;
@@ -264,7 +264,7 @@ function inaccessibleFrames(top: FrameProbe | undefined, reached: FrameProbe[]):
   const out: FrameNote[] = [];
   for (const f of top.iframes) {
     const origin = originOf(f.src);
-    if (!origin || origins.has(origin) || NOT_A_FORM_FRAME.test(f.src) || f.width * f.height < 200 * 120) continue;
+    if (!origin || origins.has(origin) || NOT_A_FORM_FRAME.test(f.src) || CHAT_FRAME_RE.test(f.src) || f.width * f.height < 200 * 120) continue;
     if (!out.some((o) => originOf(o.url) === origin)) out.push({ host: new URL(f.src).hostname, url: f.src });
   }
   return out;
@@ -548,3 +548,69 @@ export async function revealInTab(tabId: number, idOrLabel: string, frameId?: nu
 
 /** Whether a host belongs to an applicant-tracking system (for the "allow access" prompt). */
 export const isAtsHost = (host: string) => ATS_HOST_RE.test(host);
+
+/* ----------------------------------------------------------------------------
+ * Submit, on the applicant's click
+ * ------------------------------------------------------------------------- */
+
+export type SubmitResult =
+  | { status: 'submitted'; label: string }
+  | { status: 'unknown'; label: string }
+  | { status: 'errors'; label: string; errors: string[] }
+  | { status: 'blocked'; message: string };
+
+/**
+ * Presses the application's final submit button. Only the side panel's
+ * "Submit this application" calls this, for the application the user is
+ * looking at, and only after the readiness audit passed. It refuses when no
+ * frame or more than one frame has a submit button, when a CAPTCHA is shown,
+ * or when a required field is empty, then watches the page for up to
+ * `waitMs` to tell whether the submission went through.
+ */
+export async function submitInTab(tabId: number, waitMs = 15_000): Promise<SubmitResult> {
+  await checkTab(tabId);
+  try {
+    await inject(tabId);
+  } catch (err) {
+    throw lostAccess(err);
+  }
+  const probes = (await callFiller<SubmitProbe>(tabId, 'submitProbe', [])).filter((r) => r.result?.submit);
+  if (!probes.length) return { status: 'blocked', message: 'No submit button was found on this page. Press it on the page yourself.' };
+  if (probes.length > 1) return { status: 'blocked', message: 'More than one part of the page has a submit button, so Job Copilot won’t guess. Press Submit on the page yourself.' };
+  const [{ frameId, documentId, result: probe }] = probes as [FrameResult<SubmitProbe> & { result: SubmitProbe }];
+  if (probe.captcha) return { status: 'blocked', message: 'The page shows a CAPTCHA. Solve it, then press Submit on the page yourself.' };
+  if (!probe.ready) {
+    const why = probe.missing ? `${probe.missing} required field${probe.missing === 1 ? ' is' : 's are'} still empty` : probe.invalid.length ? `the page reports: ${probe.invalid.slice(0, 3).join('; ')}` : 'the step isn’t complete';
+    return { status: 'blocked', message: `Not submitted: ${why}.` };
+  }
+  const before = (await callFiller<SubmitState>(tabId, 'submitState', [], [frameId]))[0]?.result;
+  const startUrl = await tabUrl(tabId);
+  const [pressed] = await callFiller<{ pressed: string | null; reason?: string }>(tabId, 'submit', [], [frameId]);
+  if (!pressed?.result?.pressed) return { status: 'blocked', message: pressed?.result?.reason ?? 'The submit button couldn’t be pressed.' };
+  const label = pressed.result.pressed;
+
+  const deadline = Date.now() + waitMs;
+  let lastErrors: string[] = [];
+  let goneFor = 0;
+  while (Date.now() < deadline) {
+    await sleep(600);
+    let now: FrameResult<SubmitState> | undefined;
+    try {
+      await inject(tabId, [frameId]).catch(() => inject(tabId));
+      now = (await callFiller<SubmitState>(tabId, 'submitState', [], [frameId]))[0];
+    } catch {
+      continue; // the frame is navigating
+    }
+    const st = now?.result;
+    if (!st) continue;
+    const navigated = (now?.documentId && documentId && now.documentId !== documentId) || (await tabUrl(tabId)) !== startUrl;
+    if (st.thanked && !before?.thanked) return { status: 'submitted', label };
+    // The button gone (or a new page without it): only once it stays gone, since some sites hide it while sending.
+    goneFor = !st.submitVisible && !st.errors.length ? goneFor + 1 : 0;
+    if (goneFor >= 2 || (navigated && goneFor >= 1)) return { status: 'submitted', label };
+    const fresh = st.errors.filter((e) => !(before?.errors ?? []).includes(e));
+    if (fresh.length) lastErrors = fresh;
+    if (lastErrors.length && Date.now() > deadline - waitMs + 2500) return { status: 'errors', label, errors: lastErrors };
+  }
+  return lastErrors.length ? { status: 'errors', label, errors: lastErrors } : { status: 'unknown', label };
+}

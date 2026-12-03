@@ -76,20 +76,57 @@ export const ATS_HOST_RE =
  * Greenhouse / Lever form pressed its own "Apply" link and navigated away
  * from the form being filled, and ad or chat frames pressed their own buttons.
  */
+/** Recruiting chatbots hosted on an ATS's own domain (SmartRecruiters' Winston, Paradox's Olivia): never the form. */
+export const CHAT_FRAME_RE = /chat-?bot|winstonchat|paradox|olivia|conversational/i;
+
 export function mayOpenForm(doc: Document): boolean {
-  if (!isTopFrame(doc)) return ATS_HOST_RE.test(hostOf(doc.location?.href)) || !!formSiteFor(doc.location?.href);
-  return !Array.from(doc.querySelectorAll('iframe')).some((f) => ATS_HOST_RE.test(hostOf(f.getAttribute('src') ?? '', doc.baseURI)) && isVisible(f));
+  if (!isTopFrame(doc)) return (ATS_HOST_RE.test(hostOf(doc.location?.href)) || !!formSiteFor(doc.location?.href)) && !CHAT_FRAME_RE.test(doc.location?.href ?? '');
+  return !Array.from(doc.querySelectorAll('iframe')).some((f) => {
+    const src = f.getAttribute('src') ?? '';
+    return ATS_HOST_RE.test(hostOf(src, doc.baseURI)) && !CHAT_FRAME_RE.test(src) && isVisible(f);
+  });
 }
 
+/**
+ * A captcha the applicant has to solve now. Invisible ones (reCAPTCHA's corner
+ * badge, `data-size="invisible"`, a hidden hCaptcha) only challenge when the
+ * form is submitted, so they don't stop filling.
+ */
 export function hasCaptcha(doc: Document): boolean {
-  const frames = Array.from(doc.querySelectorAll('iframe')).some((f) => /recaptcha|hcaptcha|turnstile|challenges\.cloudflare|arkoselabs|funcaptcha/i.test(f.src) && isVisible(f));
-  return frames || Array.from(doc.querySelectorAll('.g-recaptcha, .h-captcha, .cf-turnstile, [data-sitekey]')).some(isVisible);
+  const view = doc.defaultView;
+  const invisible = (el: Element) => {
+    if (el.closest('.grecaptcha-badge, [data-size=invisible]')) return true;
+    // hCaptcha's background "enclave" frames run the invisible check; they are never a checkbox.
+    if (/[?&#]size=invisible\b|hcaptcha-enclave/i.test((el as HTMLIFrameElement).src ?? '')) return true;
+    for (let n: Element | null = el; n && n !== doc.body; n = n.parentElement) {
+      const r = n.getBoundingClientRect();
+      // A zero-height wrapper (Lever's hCaptcha) hides what's inside it.
+      if (r.width > 0 && r.height === 0 && view?.getComputedStyle(n).overflow !== 'visible') return true;
+      if (view && Number(view.getComputedStyle(n).opacity) === 0) return true;
+    }
+    const r = el.getBoundingClientRect();
+    // Too small to hold a challenge (layout-less documents report 0 × 0 and are judged by markup alone).
+    return r.width > 0 && (r.width < 60 || r.height < 40);
+  };
+  const shown = (el: Element) => isVisible(el) && !invisible(el);
+  const frames = Array.from(doc.querySelectorAll('iframe')).some((f) => /recaptcha|hcaptcha|turnstile|challenges\.cloudflare|arkoselabs|funcaptcha|captcha-delivery\.com/i.test(f.src) && shown(f));
+  if (frames || Array.from(doc.querySelectorAll('.g-recaptcha, .h-captcha, .cf-turnstile, [data-sitekey]')).some(shown)) return true;
+  // A whole-page bot check (DataDome's "Verification Required" slider, Cloudflare's interstitial).
+  return headings(doc).some((t) => /^(verification required|verify (that )?you('| a)re (a )?human|are you a robot|checking your browser|just a moment)\b/i.test(t));
 }
+
+const headings = (doc: Document) =>
+  Array.from(doc.querySelectorAll('h1, h2, h3, [role=heading]')).filter(isVisible).map((h) => (h.textContent ?? '').replace(/\s+/g, ' ').trim()).slice(0, 15);
 
 export function needsLogin(doc: Document): boolean {
   const site = formSiteFor(doc.location?.href);
   if (site?.login?.some((sel) => deepAll(doc, sel).some(isVisible))) return true;
-  return deepAll(doc, 'input[type=password]').some(isVisible);
+  if (deepAll(doc, 'input[type=password]').some(isVisible)) return true;
+  // Sign-in steps with only buttons (Workday: "Sign in with Apple / Google / email"), and no application fields.
+  const asksToSignIn =
+    headings(doc).some((t) => /^(sign ?in|log ?in|create (an )?account|create account ?\/ ?sign ?in)$/i.test(t)) ||
+    deepAll<HTMLElement>(doc, 'button, a, [role=button]').some((b) => isVisible(b) && /^(sign|log) ?in with (e ?mail|google|apple|linkedin|microsoft)$/i.test((b.textContent ?? '').replace(/\s+/g, ' ').trim()));
+  return asksToSignIn && !deepAll(doc, 'input[type=email], input[type=tel], input[type=file], textarea').some(isVisible);
 }
 
 /** Validation messages: field-level ones first, named after their field ("Email: Enter a valid email"). */
