@@ -20,7 +20,7 @@
 │   ├─ popup.html       toolbar popup (grants activeTab) → opens the panel      │
 │   ├─ sidepanel.html   Home · Job · Autofill · Profile · Tracker (+ Settings)  │
 │   └─ dashboard.html   "Expand": jobs, tracker board, studio, prep, settings   │
-│        ├─ autofill: executeScript(form-filler.js) on click, never submits     │
+│        ├─ autofill: executeScript(form-filler.js) on click; submits on click  │
 │        ├─ matching engine, tailoring, exports, PDF/DOCX parsing (local)       │
 │        └─ AI client → Ollama / local OpenAI-compatible / your backend         │
 │                                                                               │
@@ -37,7 +37,7 @@
 |---|---|
 | `entrypoints/background.ts` | Service worker: startup migrations, listeners, menus, commands |
 | `entrypoints/job-detector.ts` | Content script (unlisted, IIFE): extraction, SPA URL polling, on-page pill. Also spots application forms (`hasApplicationForm`) and shows **Autofill application**; reports `detector/formFound`, which sets an autofill request for the open side panel when auto-start is on (once per tab per 10 minutes) |
-| `entrypoints/form-filler.ts` | Injected only on an Autofill click, into every frame Chrome lets it into. Installs a versioned API (`probe`, `fillStep`, `advance`, `state`, `answer(id)`, `reveal(id)`, `toast`); a filler left in a page by an older build is replaced, not reused. There is no submit method: you press the page's Submit yourself |
+| `entrypoints/form-filler.ts` | Injected only on an Autofill click, into every frame Chrome lets it into. Installs a versioned API (`probe`, `fillStep`, `advance`, `state`, `answer(id)`, `reveal(id)`, `toast`, `submitProbe`, `submit`, `submitState`); a filler left in a page by an older build is replaced, not reused. `submit` is called only by the panel's **Review & submit → Submit this application**, re-checks that nothing required is empty and no CAPTCHA is shown, and presses the page's own button once (`run.ts` `submitInTab` refuses when zero or several frames have a submit button). The application queue (`lib/autofill/queue.ts`, session key `queue:applications`) only opens and fills jobs; it never calls `submit` |
 | `entrypoints/{popup,sidepanel,dashboard}` | React roots: `ui/Popup.tsx`, `ui/panel/Panel.tsx` (tabs in `ui/panel/*Tab.tsx`), `ui/App.tsx` |
 | `background/` | Message router, content-script registration, tab analysis, alarms, notifications |
 | `lib/extraction/` | JSON-LD / microdata parsing, site adapters, section splitting, salary parsing, completeness |

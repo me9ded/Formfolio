@@ -22,6 +22,8 @@
     document.getElementById('app2').addEventListener('submit', (e) => {
       e.preventDefault();
       window.submitted = Object.fromEntries(new FormData(e.target));
+      // Like a real ATS: the form is replaced by a confirmation.
+      e.target.outerHTML = '<h2>Thanks for applying!</h2><p>We have received your application.</p>';
     });
   </script>
 </body>

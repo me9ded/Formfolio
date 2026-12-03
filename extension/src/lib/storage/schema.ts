@@ -47,6 +47,8 @@ export const SESSION_KEYS = {
   pendingManual: 'pending:manual',
   /** "Autofill this tab" from the right-click menu or keyboard shortcut, picked up by the side panel. */
   autofillRequest: 'request:autofill',
+  /** The application queue (lib/autofill/queue.ts). */
+  queue: 'queue:applications',
   /** When auto-start last asked to fill this tab, so it starts once per tab and not on every step. */
   autoStarted: (tabId: number) => `autostart:${tabId}`,
   /** Autofill failed on this tab for lack of access; the next toolbar-icon click on it (which grants access) retries. */

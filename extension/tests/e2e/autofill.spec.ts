@@ -9,7 +9,7 @@ declare const chrome: typeof Browser;
 /**
  * The autofill engine end to end, on pages built like an unfamiliar ATS:
  * résumé upload → review → save → autofill across custom controls, frames,
- * a page reload and a new tab, never submitting.
+ * a page reload and a new tab, submitting only when the user presses Review & submit.
  */
 test.describe.configure({ mode: 'serial' });
 
@@ -44,9 +44,11 @@ async function resumePdf(): Promise<Buffer> {
 }
 
 const ext = (id: string, path: string) => `chrome-extension://${id}/${path}`;
+const storage = <T,>(page: Page, area: 'local' | 'session', key: string | null): Promise<T> =>
+  page.evaluate(async ([a, k]) => (k ? (await chrome.storage[a as 'local'].get(k))[k] : await chrome.storage[a as 'local'].get(null)), [area, key] as const) as Promise<T>;
 const AUTOFILL_BUTTON = { name: /^(Autofill this page|Continue autofill)$/ };
 
-async function openTab(panel: Page, name: 'Home' | 'Autofill' | 'Profile'): Promise<void> {
+async function openTab(panel: Page, name: 'Home' | 'Autofill' | 'Profile' | 'Tracker'): Promise<void> {
   await panel.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true }).click();
 }
 
@@ -165,6 +167,20 @@ test('upload → review → save, then autofill an unfamiliar multi-step applica
   // Nothing was submitted: that stays the user's click.
   expect(s2.submitted).toBeNull();
   await expect(pane.getByRole('heading', { name: 'Last step is yours' })).toBeVisible();
+
+  // 5. Review & submit: opening the review sends nothing; one press submits this application.
+  await pane.getByRole('button', { name: 'Review & submit' }).click();
+  const review = panel.getByRole('dialog', { name: 'Submit this application?' });
+  await expect(review).toContainText('fields filled');
+  expect((await pageState(form)).submitted).toBeNull();
+  await review.getByRole('button', { name: 'Not yet' }).click();
+  expect((await pageState(form)).submitted).toBeNull();
+  await pane.getByRole('button', { name: 'Review & submit' }).click();
+  await form.bringToFront();
+  await review.getByRole('button', { name: 'Submit this application' }).click();
+  await expect(review).toBeHidden({ timeout: 20_000 });
+  await expect.poll(async () => (await pageState(form)).submitted).toMatchObject({ jt: 'Platform Engineer', school: 'Carleton University' });
+  await expect(form.getByRole('heading', { name: 'Thanks for applying!' })).toBeVisible();
   expect(errors).toEqual([]);
   await form.close();
   await panel.close();
@@ -189,5 +205,67 @@ test('continues when “Apply” opens the application in a new tab', async ({ c
   expect((await pageState(form)).submitted).toBeNull();
   await form.close();
   await job.close();
+  await panel.close();
+});
+
+test('a queue opens each Ready-to-apply job, fills it, and submits only on the applicant’s press', async ({ ctx, extensionId, sw, baseUrl }) => {
+  const now = new Date().toISOString();
+  const record = (n: number) => ({
+    id: `qjob${n}`,
+    title: `Queue Role ${n}`,
+    company: 'Acme Robotics',
+    descriptionText: '',
+    url: `${baseUrl}/generic-apply-2.html?job=${n}`,
+    adapter: 'manual',
+    completeness: 0.5,
+    missingFields: [],
+    warnings: [],
+    fingerprint: `qfp${n}`,
+    dedupeKey: `qdk${n}`,
+    origin: 'manual',
+    saved: true,
+    savedAt: now,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const app = (n: number) => ({ id: `qapp${n}`, jobId: `qjob${n}`, status: 'ready', statusHistory: [], submissionConfirmed: false, notes: '', contacts: [], createdAt: now, updatedAt: `${now.slice(0, -1)}${n}Z` });
+  await sw.evaluate((items) => chrome.storage.local.set(items), { 'job:qjob1': record(1), 'job:qjob2': record(2), 'app:qapp1': app(1), 'app:qapp2': app(2) });
+
+  const tab = await ctx.newPage();
+  await tab.goto(`${baseUrl}/generic-apply-2.html`);
+  const panel = await ctx.newPage();
+  await panel.goto(ext(extensionId, 'sidepanel.html'));
+  await tab.bringToFront();
+  await openTab(panel, 'Tracker');
+  await panel.getByRole('button', { name: 'Start queue (2)' }).click();
+
+  // The first job opens in the tab and is filled; nothing is sent.
+  const bar = panel.getByRole('region', { name: 'Application queue' });
+  await expect(bar).toContainText('1 of 2');
+  await expect(bar).toContainText('Queue Role 1');
+  await expect(tab).toHaveURL(/job=1$/);
+  await expect(panel.getByRole('status')).toContainText(/press “submit application” yourself/i, { timeout: 30_000 });
+  await expect(tab.locator('#school')).toHaveValue('Carleton University');
+  expect((await pageState(tab)).submitted).toBeNull();
+
+  // Skip moves on without sending anything.
+  await bar.getByRole('button', { name: 'Skip' }).click();
+  await expect(tab).toHaveURL(/job=2$/, { timeout: 20_000 });
+  await expect(bar).toContainText('2 of 2');
+  await expect(panel.getByRole('status')).toContainText(/press “submit application” yourself/i, { timeout: 30_000 });
+  expect((await pageState(tab)).submitted).toBeNull();
+
+  // The applicant reviews and submits this one; it's recorded as Applied and the queue ends.
+  await panel.getByRole('button', { name: 'Review & submit' }).click();
+  await panel.getByRole('dialog', { name: 'Submit this application?' }).getByRole('button', { name: 'Submit this application' }).click();
+  await expect(tab.getByRole('heading', { name: 'Thanks for applying!' })).toBeVisible({ timeout: 20_000 });
+  await expect(bar).toBeHidden({ timeout: 10_000 });
+  await expect
+    .poll(async () => {
+      const all = await storage<Record<string, { status: string; submissionConfirmed: boolean }>>(panel, 'local', null);
+      return [all['app:qapp1']?.status, all['app:qapp2']?.status, all['app:qapp2']?.submissionConfirmed];
+    })
+    .toEqual(['ready', 'applied', true]);
+  await tab.close();
   await panel.close();
 });

@@ -9,6 +9,7 @@ import { useAction, useApplications, useCoverLetters, useJobs, useMatches, usePr
 import { Icon } from '../icons';
 import { STATUS_LABEL, STATUS_TONE } from '../labels';
 import { useNav } from '../permission';
+import { StartQueueButton } from '../StartQueue';
 
 const toDateInput = (iso?: string) => (iso ? iso.slice(0, 10) : '');
 const fromDateInput = (v: string) => (v ? new Date(`${v}T09:00:00`).toISOString() : undefined);
@@ -70,9 +71,12 @@ export function ApplicationsView() {
         title="Applications"
         description={`${filtered.length} shown${dueSoon ? ` · ${dueSoon} follow-up${dueSoon > 1 ? 's' : ''} due` : ''}`}
         actions={
-          <Button size="sm" icon={<Icon.Download size={14} />} disabled={!filtered.length} onClick={exportCsv}>
-            CSV
-          </Button>
+          <div className="flex items-center gap-2">
+            {nav.layout === 'full' && <StartQueueButton apps={apps} jobs={jobs} />}
+            <Button size="sm" icon={<Icon.Download size={14} />} disabled={!filtered.length} onClick={exportCsv}>
+              CSV
+            </Button>
+          </div>
         }
       />
       <div className="mb-3 flex flex-col gap-2">
@@ -237,7 +241,7 @@ function ConfirmAppliedDialog({ app, onClose }: { app: ApplicationRecord | null;
         </>
       }
     >
-      <p className="mb-3 text-[13px]">Job Copilot never submits applications for you. Confirm only if you actually sent it.</p>
+      <p className="mb-3 text-[13px]">Job Copilot submits an application only when you press Submit for it. Confirm only if you actually sent it.</p>
       <Field label="Date submitted">{(id) => <Input id={id} type="date" value={date} max={toDateInput(new Date().toISOString())} onChange={(e) => setDate(e.target.value)} />}</Field>
       {confirm.error && <Alert tone="bad">{confirm.error}</Alert>}
     </Dialog>

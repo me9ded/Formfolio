@@ -32,7 +32,7 @@ Recently done: Workday detection and repeatable work-history filling, the side p
 
 ## Explicitly out of scope
 - Automating LinkedIn Easy Apply or Indeed Apply (their terms forbid it).
-- Submitting applications without a per-application confirmation, bulk / unattended applying, or auto-messaging recruiters.
+- Submitting applications without a per-application confirmation (the queue fills; you press Submit for each), bulk / unattended applying, or auto-messaging recruiters.
 - Solving CAPTCHAs, signing in for the user, or simulating "trusted" input to get around sites that reject automated clicks.
 - Scraping sites whose terms prohibit it, or bypassing logins, CAPTCHAs or rate limits.
 - Inventing or "enhancing" résumé facts.

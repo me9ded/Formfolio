@@ -511,7 +511,7 @@ export function revealQuestion(doc: Document, idOrLabel: string): boolean {
 
 export type SubmitOutcome = { status: 'submitted' | 'errors' | 'unknown' | 'not_found' | 'captcha'; label?: string; errors: string[] };
 
-/** Presses the final submit button. Not called by the extension: submitting is always the user's own click. */
+/** Presses the final submit button and waits for the outcome, in one call. The extension uses pressSubmit + submitState instead (see submitInTab), so a page that navigates away cannot lose the reply. */
 export async function submitApplication(doc: Document): Promise<SubmitOutcome> {
   if (hasCaptcha(doc)) return { status: 'captcha', errors: [] };
   const btn = findSubmit(doc);
@@ -527,4 +527,68 @@ export async function submitApplication(doc: Document): Promise<SubmitOutcome> {
   if (done) return { status: 'submitted', label, errors: [] };
   const errors = errorsOnPage(doc);
   return { status: errors.length ? 'errors' : 'unknown', label, errors };
+}
+
+/* ----------------------------------------------------------------------------
+ * Submitting, only on the applicant's click in the side panel
+ * ------------------------------------------------------------------------- */
+
+const CONFIRMED_RE = /thank you|thanks for applying|application (has been |was )?(received|submitted|sent|complete)|we('ve| have) received your application|successfully (submitted|applied)|you('ve| have) applied/i;
+
+export interface SubmitProbe {
+  /** The final submit button's text, if this document has one. */
+  submit: string | null;
+  /** Every required field answered, nothing invalid, no Next button left: the readiness audit. */
+  ready: boolean;
+  captcha: boolean;
+  /** Why it isn't ready, for the panel. */
+  missing: number;
+  invalid: string[];
+}
+
+/** Whether this document holds the final submit button and the step is complete. Changes nothing on the page. */
+export function submitProbe(doc: Document): SubmitProbe {
+  const scope = detectScope(doc);
+  const btn = findSubmit(doc, scope);
+  if (!btn) return { submit: null, ready: false, captcha: false, missing: 0, invalid: [] };
+  const form = scopedQuestions(doc, scope).length > 0;
+  const ready = form ? readiness(doc, scope) : { empty: [], invalid: [] };
+  const captcha = hasCaptcha(doc);
+  const next = form ? findNext(doc, scope) : null;
+  return {
+    submit: buttonText(btn) || 'Submit',
+    ready: !next && !ready.empty.length && !ready.invalid.length && !captcha,
+    captcha,
+    missing: ready.empty.length,
+    invalid: ready.invalid,
+  };
+}
+
+/**
+ * Presses the final submit button, after checking again that the step is
+ * complete. Called only from the side panel's "Submit this application",
+ * which the applicant presses for this one application. The press happens
+ * just after this returns, so a page that navigates away can't lose the reply.
+ */
+export function pressSubmit(doc: Document): { pressed: string | null; reason?: string } {
+  const p = submitProbe(doc);
+  if (!p.submit) return { pressed: null, reason: 'There is no submit button on this page.' };
+  if (p.captcha) return { pressed: null, reason: 'The page shows a CAPTCHA: solve it, then press Submit on the page yourself.' };
+  if (!p.ready) return { pressed: null, reason: 'Some required fields are empty or invalid. Fix them first.' };
+  const btn = findSubmit(doc)!;
+  setTimeout(() => press(btn), 30);
+  return { pressed: p.submit };
+}
+
+export interface SubmitState {
+  /** The page shows a "thank you / application received" message. Compared with the state before the press. */
+  thanked: boolean;
+  submitVisible: boolean;
+  errors: string[];
+}
+
+/** What the page looks like now, to tell whether a submit went through. */
+export function submitState(doc: Document): SubmitState {
+  const text = doc.body?.innerText ?? doc.body?.textContent ?? '';
+  return { thanked: CONFIRMED_RE.test(text), submitVisible: !!findSubmit(doc), errors: errorsOnPage(doc) };
 }

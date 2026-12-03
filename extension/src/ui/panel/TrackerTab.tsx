@@ -3,7 +3,8 @@ import { setApplicationStatus } from '../../lib/storage/repo';
 import type { ApplicationRecord, JobRecord } from '../../lib/types';
 import { formatDate } from '../../lib/util';
 import { Alert, Badge, Button, Dialog, EmptyState, Field, Input, Loading, Select, useToast } from '../components';
-import { useAction, useApplications, useJobs } from '../hooks';
+import { useAction, useActiveTabId, useApplications, useJobs } from '../hooks';
+import { StartQueueButton } from '../StartQueue';
 import { Icon } from '../icons';
 import { STATUS_LABEL, STATUS_TONE } from '../labels';
 import { ManualJobDialog } from '../views/ManualJob';
@@ -21,6 +22,7 @@ const todayInput = () => new Date().toISOString().slice(0, 10);
 export function TrackerTab() {
   const apps = useApplications();
   const jobs = useJobs();
+  const tabId = useActiveTabId();
   const [filter, setFilter] = useState<Stage | 'all'>('all');
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<Row | null>(null);
@@ -51,9 +53,12 @@ export function TrackerTab() {
         <Button size="sm" icon={<Icon.Plus size={14} />} onClick={() => setAdding(true)}>
           Add job
         </Button>
-        <Button size="sm" variant="ghost" icon={<Icon.Columns size={14} />} onClick={() => openDashboard('applications')}>
-          Board view
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <StartQueueButton apps={apps} jobs={jobs} tabId={tabId ?? null} />
+          <Button size="sm" variant="ghost" icon={<Icon.Columns size={14} />} onClick={() => openDashboard('applications')}>
+            Board view
+          </Button>
+        </div>
       </div>
       <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label="Filter by stage">
         <Chip active={filter === 'all'} onClick={() => setFilter('all')} count={rows.length}>

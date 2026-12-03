@@ -4,6 +4,8 @@ import { AiError } from '../../lib/ai/client';
 import { aiAnswerQuestion } from '../../lib/ai/features';
 import { composeAnswer, hasSlot, QUESTION_TYPE_LABEL, type Draft } from '../../lib/autofill/answers';
 import type { FillReport, QuestionCategory, Unanswered } from '../../lib/autofill/fill';
+import { advanceQueue, currentJobId, openQueuedJob, setQueue, type Queue } from '../../lib/autofill/queue';
+import { submitInTab, type SubmitResult } from '../../lib/autofill/run';
 import { profileIsEmpty } from '../../lib/matching/service';
 import { ensureApplication, setApplicationStatus, setJobSaved, upsertJob } from '../../lib/storage/repo';
 import { SESSION_KEYS } from '../../lib/storage/schema';
@@ -87,6 +89,30 @@ export function AutofillTab({ tabId, go }: { tabId: number | null | undefined; g
   const request = useSessionValue<AutofillRequest>(SESSION_KEYS.autofillRequest);
   const report = auto.report;
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const queue = useSessionValue<Queue>(SESSION_KEYS.queue);
+  const queued = queue && queue.tabId === tabId ? queue : null;
+  const queuedJobId = queued ? currentJobId(queued) : undefined;
+  // In a queue, the application is for the queued job.
+  useEffect(() => {
+    if (queuedJobId && target.chosenId !== queuedJobId) target.setChosenId(queuedJobId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queuedJobId]);
+  const toast = useToast();
+  /** After this application was submitted or skipped: open the queue's next job, or finish. */
+  const nextInQueue = async (outcome: 'applied' | 'skipped') => {
+    if (!queued || tabId == null) return;
+    const next = advanceQueue(queued, outcome);
+    await setQueue(next);
+    if (!next) {
+      const applied = queued.applied.length + (outcome === 'applied' ? 1 : 0);
+      const skipped = queued.skipped.length + (outcome === 'skipped' ? 1 : 0);
+      toast(`Queue finished: ${applied} applied, ${skipped} skipped`, 'good');
+      return;
+    }
+    const job = target.jobs?.find((j) => j.id === currentJobId(next));
+    if (job) await openQueuedJob(tabId, job);
+  };
   const choicesForResume = useResumeChoices();
   // The résumé to attach on this run; starts from the saved choice.
   const [attach, setAttach] = useState<string | null>(null);
@@ -112,6 +138,8 @@ export function AutofillTab({ tabId, go }: { tabId: number | null | undefined; g
   return (
     <div className="flex flex-col gap-3">
       <Stepper step={step} />
+
+      {queued && <QueueBar queue={queued} jobs={target.jobs} onSkip={() => nextInQueue('skipped')} onStop={() => setQueue(null)} />}
 
       <TargetJobCard target={target} />
 
@@ -205,16 +233,40 @@ export function AutofillTab({ tabId, go }: { tabId: number | null | undefined; g
       {report && report.stop === 'submit_ready' && (
         <Card title="Last step is yours">
           <p className="text-[12.5px]">
-            Review every field on the page{report.unanswered.length ? ' (optional questions above are still empty)' : ''}, then press {report.submitLabel ? `“${report.submitLabel}”` : 'Submit'} yourself. Job Copilot never submits for you.
+            Review every field on the page{report.unanswered.length ? ' (optional questions above are still empty)' : ''}, then press {report.submitLabel ? `“${report.submitLabel}”` : 'Submit'} yourself, or use Review &amp; submit. Job Copilot submits only when you press it, one application at a time.
           </p>
           <div className="mt-2.5 flex flex-wrap gap-2">
-            <Button size="sm" variant="primary" icon={<Icon.Check size={14} />} onClick={() => setConfirmOpen(true)}>
+            <Button size="sm" variant="primary" icon={<Icon.Check size={14} />} disabled={tabId == null} onClick={() => setReviewOpen(true)}>
+              Review &amp; submit
+            </Button>
+            <Button size="sm" onClick={() => setConfirmOpen(true)}>
               I submitted it
             </Button>
           </div>
         </Card>
       )}
-      <MarkAppliedDialog open={confirmOpen} onClose={() => setConfirmOpen(false)} job={target.job} findJob={auto.findJob} />
+      {report && tabId != null && (
+        <ReviewSubmitDialog
+          open={reviewOpen}
+          onClose={() => setReviewOpen(false)}
+          tabId={tabId}
+          report={report}
+          job={target.job}
+          findJob={auto.findJob}
+          onSubmitted={() => void nextInQueue('applied')}
+          onUnsure={() => {
+            setReviewOpen(false);
+            setConfirmOpen(true);
+          }}
+        />
+      )}
+      <MarkAppliedDialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        job={target.job}
+        findJob={auto.findJob}
+        onMarked={() => void nextInQueue('applied')}
+      />
     </div>
   );
 }
@@ -407,18 +459,135 @@ function ChoiceQuestion({ q, busy, onUse }: { q: Unanswered; busy: boolean; onUs
   );
 }
 
+/** Records the application as Applied (confirmed), saving the job first if needed. */
+async function recordApplied(job: ExtractedJob | JobRecord | null, findJob: () => Promise<JobRecord | undefined>): Promise<JobRecord> {
+  let record = (job && 'id' in job ? job : undefined) ?? (await findJob());
+  if (!record && job) record = (await upsertJob(job, 'page', { saved: true, savedAt: nowIso() })).job;
+  if (!record) throw new Error('No job to record this against. Analyze the job posting (Job tab) or add it in Tracker first.');
+  if (!record.saved) await setJobSaved(record.id, true);
+  const app = await ensureApplication(record.id, 'saved');
+  await setApplicationStatus(app.id, 'applied', { confirmedSubmission: true });
+  return record;
+}
+
+/** The queue's progress, with Skip and Stop. It never submits: each application waits for the applicant. */
+function QueueBar({ queue, jobs, onSkip, onStop }: { queue: Queue; jobs: JobRecord[] | undefined; onSkip: () => Promise<void>; onStop: () => Promise<void> }) {
+  const job = jobs?.find((j) => j.id === currentJobId(queue));
+  const skip = useAction(onSkip);
+  return (
+    <div role="region" aria-label="Application queue" className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-[12.5px]">
+      <Badge tone="accent">
+        {queue.index + 1} of {queue.jobIds.length}
+      </Badge>
+      <span className="min-w-0 flex-1 truncate" title={job ? `${job.title} · ${job.company}` : undefined}>
+        {job ? `${job.title}${job.company ? ` · ${job.company}` : ''}` : 'Loading…'}
+      </span>
+      <Button size="sm" variant="ghost" busy={skip.busy} onClick={() => void skip.run()}>
+        Skip
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => void onStop()}>
+        Stop
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * "Review & submit": what is about to be sent, then one press to submit this
+ * application. Submitting re-checks the page first (no CAPTCHA, nothing
+ * required left empty) and records Applied only when the page confirms it.
+ */
+function ReviewSubmitDialog({
+  open,
+  onClose,
+  tabId,
+  report,
+  job,
+  findJob,
+  onSubmitted,
+  onUnsure,
+}: {
+  open: boolean;
+  onClose: () => void;
+  tabId: number;
+  report: FillReport;
+  job: ExtractedJob | JobRecord | null;
+  findJob: () => Promise<JobRecord | undefined>;
+  onSubmitted: () => void;
+  onUnsure: () => void;
+}) {
+  const toast = useToast();
+  const [outcome, setOutcome] = useState<SubmitResult | null>(null);
+  useEffect(() => {
+    if (open) setOutcome(null);
+  }, [open]);
+  const submit = useAction(async () => {
+    const r = await submitInTab(tabId);
+    setOutcome(r);
+    if (r.status === 'submitted') {
+      const record = await recordApplied(job, findJob).catch(() => null);
+      toast(record ? `Submitted. ${record.title || 'The job'} is marked Applied.` : 'Submitted.', 'good');
+      onClose();
+      onSubmitted();
+    } else if (r.status === 'unknown') onUnsure();
+  });
+  const ai = report.filled.filter((f) => f.basis === 'ai');
+  const inferred = report.filled.filter((f) => f.basis === 'inferred');
+  const resume = report.resume?.status === 'attached' || report.resume?.status === 'already' ? (report.resume.label ?? report.resume.file) : null;
+  const label = report.submitLabel ? `“${report.submitLabel}”` : 'Submit';
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Submit this application?"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Not yet
+          </Button>
+          <Button variant="primary" busy={submit.busy} onClick={() => void submit.run()}>
+            Submit this application
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-2 text-[13px]">
+        {job && (
+          <p>
+            <strong>{job.title || 'This job'}</strong>
+            {job.company ? ` at ${job.company}` : ''}
+          </p>
+        )}
+        <ul className="list-disc pl-5 text-[12.5px]">
+          <li>
+            {report.filled.length} field{report.filled.length === 1 ? '' : 's'} filled
+            {inferred.length ? `, ${inferred.length} worked out from your profile` : ''}
+          </li>
+          <li>Résumé: {resume ?? 'none attached by Job Copilot'}</li>
+          {ai.length > 0 && <li>Written by AI, check these: {ai.map((f) => f.label).join(', ')}</li>}
+          {report.unanswered.length > 0 && <li>Optional questions left empty: {report.unanswered.length}</li>}
+        </ul>
+        <p className="text-[12.5px] text-muted">This presses {label} on the page for you, once. Check the page first: what’s there is what gets sent.</p>
+        {outcome?.status === 'blocked' && <Alert tone="warn">{outcome.message}</Alert>}
+        {outcome?.status === 'errors' && (
+          <Alert tone="bad" title="The form didn’t go through">
+            {outcome.errors.join(' · ')}
+          </Alert>
+        )}
+        {submit.error && <Alert tone="bad">{submit.error}</Alert>}
+      </div>
+    </Dialog>
+  );
+}
+
 /** "I submitted it": records Applied only after the user says so. */
-function MarkAppliedDialog({ open, onClose, job, findJob }: { open: boolean; onClose: () => void; job: ExtractedJob | JobRecord | null; findJob: () => Promise<JobRecord | undefined> }) {
+function MarkAppliedDialog({ open, onClose, job, findJob, onMarked }: { open: boolean; onClose: () => void; job: ExtractedJob | JobRecord | null; findJob: () => Promise<JobRecord | undefined>; onMarked?: () => void }) {
   const toast = useToast();
   const mark = useAction(async () => {
-    let record = (job && 'id' in job ? job : undefined) ?? (await findJob());
-    if (!record && job) record = (await upsertJob(job, 'page', { saved: true, savedAt: nowIso() })).job;
-    if (!record) throw new Error('No job to record this against. Analyze the job posting (Job tab) or add it in Tracker first.');
-    if (!record.saved) await setJobSaved(record.id, true);
-    const app = await ensureApplication(record.id, 'saved');
-    await setApplicationStatus(app.id, 'applied', { confirmedSubmission: true });
+    const record = await recordApplied(job, findJob);
     toast(`Marked ${record.title || 'the job'} as Applied`, 'good');
     onClose();
+    onMarked?.();
   });
   return (
     <Dialog
