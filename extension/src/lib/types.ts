@@ -416,6 +416,11 @@ export const AutofillSettings = z.object({
   attach: z.string().max(100).default('auto'),
   /** Replace values already typed into the form. Off by default. */
   overwrite: z.boolean().default(false),
+  /**
+   * With the "auto" résumé choice and a known job, attach a version tailored to that job (made once,
+   * then reused; selects, orders and trims your own content only) as a generated PDF. Off by default.
+   */
+  tailorPerJob: z.boolean().default(false),
   /** Start filling as soon as an application form opens on an enabled site, when the side panel is open. */
   autoStart: z.boolean().default(false),
   /**
